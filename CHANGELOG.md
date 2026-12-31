@@ -2,6 +2,11 @@
 
 All notable changes to `envshroud` are documented here.
 
+## Unreleased
+
+### Added
+- Built-in patterns for Twilio API key SIDs (`SK…`), Mailgun private API keys (`key-…`), and Cloudflare Origin CA keys (`v1.0-…`)
+
 ## 0.3.1 — 2026-12-31
 
 ### Added

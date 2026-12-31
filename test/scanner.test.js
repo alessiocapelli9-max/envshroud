@@ -31,6 +31,27 @@ describe('scanner', () => {
     assert.ok(findings.some((f) => f.ruleId === 'AUTH_HEADER'));
   });
 
+  it('reports Twilio, Mailgun, and Cloudflare Origin CA keys by rule id', () => {
+    const fakeTwilio = 'SK' + '0123456789abcdef'.repeat(2);
+    const fakeMailgun = 'key-' + 'fedcba9876543210'.repeat(2);
+    const fakeCloudflare = 'v1.0-' + 'a1b2c3d4e5f6'.repeat(2) + '-' + '0123456789abcdef'.repeat(9) + '01';
+    const text = [
+      `TWILIO = "${fakeTwilio}"`,
+      `mailgun.auth("api", "${fakeMailgun}")`,
+      `const origin = '${fakeCloudflare}';`,
+    ].join('\n');
+
+    const findings = scanText(text, { file: 'config.js' });
+    const serialized = JSON.stringify(findings);
+
+    assert.equal(serialized.includes(fakeTwilio), false);
+    assert.equal(serialized.includes(fakeMailgun), false);
+    assert.equal(serialized.includes(fakeCloudflare), false);
+    assert.ok(findings.some((f) => f.ruleId === 'TWILIO_API_KEY'));
+    assert.ok(findings.some((f) => f.ruleId === 'MAILGUN_KEY'));
+    assert.ok(findings.some((f) => f.ruleId === 'CLOUDFLARE_ORIGIN_CA_KEY'));
+  });
+
   it('respects inline envshroud-ignore comments', () => {
     const fakeToken = 'ghp_' + '1234567890'.repeat(4);
     const text = `const sample = "${fakeToken}"; // envshroud-ignore\n`;

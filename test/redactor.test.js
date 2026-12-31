@@ -103,6 +103,32 @@ describe('createRedactor', () => {
     assert.ok(out.includes('https://alice:[REDACTED:URI_PASSWORD]@api.example.com/v1'));
   });
 
+  it('redacts Twilio, Mailgun, and Cloudflare Origin CA keys', () => {
+    const redactor = createRedactor({});
+    const fakeTwilio = 'SK' + '0123456789abcdef'.repeat(2);
+    const fakeMailgun = 'key-' + 'fedcba9876543210'.repeat(2);
+    const fakeCloudflare = 'v1.0-' + 'a1b2c3d4e5f6'.repeat(2) + '-' + '0123456789abcdef'.repeat(9) + '01';
+
+    const out = redactor.redact(`twilio=${fakeTwilio}\nmailgun ${fakeMailgun}\ncf: ${fakeCloudflare}`);
+    assert.equal(out.includes(fakeTwilio), false);
+    assert.equal(out.includes(fakeMailgun), false);
+    assert.equal(out.includes(fakeCloudflare), false);
+    assert.ok(out.includes('[REDACTED:TWILIO_API_KEY]'));
+    assert.ok(out.includes('[REDACTED:MAILGUN_KEY]'));
+    assert.ok(out.includes('[REDACTED:CLOUDFLARE_ORIGIN_CA_KEY]'));
+  });
+
+  it('does not flag look-alikes of the Twilio and Mailgun formats', () => {
+    const redactor = createRedactor({});
+    const text = [
+      'SK' + '0123456789abcdef'.repeat(2) + 'ab', // too long for a Twilio key SID
+      'SK' + 'z'.repeat(32), // not hex
+      'monkey-' + 'fedcba9876543210'.repeat(2), // "key-" inside a word
+      'key-' + 'FEDCBA9876543210'.repeat(2), // Mailgun keys are lowercase hex
+    ].join('\n');
+    assert.equal(redactor.redact(text), text);
+  });
+
   it('redacts secrets split across arbitrary stream chunk boundaries', async () => {
     const secret = 'SUPER_LONG_SECRET_SPLIT_ACROSS_CHUNKS_42';
     const fakePattern = 'ghp_' + 'X9y8Z7w6Q5'.repeat(4);

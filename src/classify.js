@@ -125,6 +125,21 @@ export const SECRET_PATTERNS = [
     regex: /\bdapi[a-f0-9]{32}\b/g,
   },
   {
+    name: 'TWILIO_API_KEY',
+    prefix: 'SK',
+    regex: /\bSK[0-9a-fA-F]{32}\b/g,
+  },
+  {
+    name: 'MAILGUN_KEY',
+    prefix: 'key-',
+    regex: /\bkey-[0-9a-f]{32}\b/g,
+  },
+  {
+    name: 'CLOUDFLARE_ORIGIN_CA_KEY',
+    prefix: 'v1.0-',
+    regex: /\bv1\.0-[0-9a-f]{24}-[0-9a-f]{146}\b/g,
+  },
+  {
     name: 'JWT',
     prefix: 'eyJ',
     regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,

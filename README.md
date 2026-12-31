@@ -10,7 +10,7 @@ Zero-dependency CLI, **stdio MCP server**, **reusable GitHub Action**, and strea
 - **Built-in MCP server (`envshroud mcp`)** — let Claude Code, Claude Desktop, Cursor, or Cline safely inspect `.env` schemas, diff env files, scan repos, and redact logs without ever reading raw `.env` values (with path-traversal protection enabled by default)
 - **Git pre-commit hook (`envshroud hook install`)** — blocks commits with leaked secrets using `envshroud scan --staged` while preserving existing hooks
 - **Reusable GitHub Action (`action.yml`)** — drop into any repo's workflow with optional SARIF 2.1.0 Code Scanning output
-- **26 built-in credential patterns** — Anthropic, OpenAI, Stripe, GitHub, GitLab, AWS, Slack, Google, SendGrid, npm, PyPI, Hugging Face, Replicate, Resend, Linear, Supabase, PlanetScale, DigitalOcean, Doppler, Databricks, JWT, PEM private keys, `Authorization: Bearer`/`Basic` headers, and URI credentials
+- **29 built-in credential patterns** — Anthropic, OpenAI, Stripe, GitHub, GitLab, AWS, Slack, Google, SendGrid, Twilio, Mailgun, Cloudflare (Origin CA keys), npm, PyPI, Hugging Face, Replicate, Resend, Linear, Supabase, PlanetScale, DigitalOcean, Doppler, Databricks, JWT, PEM private keys, `Authorization: Bearer`/`Basic` headers, and URI credentials
 - **Chunk-boundary-safe streaming redaction** — catches secrets even when split across arbitrary chunks or encoded as URL-encoded, Base64, or JSON-escaped strings
 - **TypeScript declarations included**
 
