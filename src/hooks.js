@@ -1,0 +1,153 @@
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const START_MARKER = '# envshroud-hook:start';
+const END_MARKER = '# envshroud-hook:end';
+
+function buildHookBlock({ entropy = false } = {}) {
+  const extra = entropy ? ' --entropy' : '';
+  return [
+    START_MARKER,
+    `envshroud scan --staged${extra} || {`,
+    '  echo ""',
+    '  echo "envshroud blocked this commit because staged files appear to contain secrets."',
+    '  echo "Add // envshroud-ignore on intentional test fixtures, or update .envshroudignore."',
+    '  exit 1',
+    '}',
+    END_MARKER,
+  ].join('\n');
+}
+
+function getHookPath(cwd) {
+  const gitDir = join(resolve(cwd), '.git');
+  if (!existsSync(gitDir)) {
+    return { hasGit: false, hooksDir: null, hookPath: null };
+  }
+  const hooksDir = join(gitDir, 'hooks');
+  return { hasGit: true, hooksDir, hookPath: join(hooksDir, 'pre-commit') };
+}
+
+/**
+ * Inspect whether the envshroud pre-commit hook is installed in `cwd`.
+ *
+ * @param {{ cwd?: string }} [options]
+ */
+export function getHookStatus(options = {}) {
+  const cwd = options.cwd ?? process.cwd();
+  const { hasGit, hookPath } = getHookPath(cwd);
+  if (!hasGit) {
+    return { hasGit: false, installed: false, hookPath: null };
+  }
+  if (!existsSync(hookPath)) {
+    return { hasGit: true, installed: false, hookPath };
+  }
+  const content = readFileSync(hookPath, 'utf8');
+  return {
+    hasGit: true,
+    installed: content.includes(START_MARKER) && content.includes(END_MARKER),
+    hookPath,
+  };
+}
+
+/**
+ * Install (or update) the envshroud pre-commit hook while preserving any
+ * existing hook commands outside the managed marker block.
+ *
+ * @param {{ cwd?: string, entropy?: boolean }} [options]
+ */
+export function installHook(options = {}) {
+  const cwd = options.cwd ?? process.cwd();
+  const { hasGit, hooksDir, hookPath } = getHookPath(cwd);
+  if (!hasGit) {
+    throw new Error('No .git directory found in the current directory.');
+  }
+
+  mkdirSync(hooksDir, { recursive: true });
+  const block = buildHookBlock({ entropy: options.entropy });
+
+  let nextContent;
+  if (existsSync(hookPath)) {
+    const existing = readFileSync(hookPath, 'utf8');
+    const startIdx = existing.indexOf(START_MARKER);
+    const endIdx = existing.indexOf(END_MARKER);
+    if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+      nextContent =
+        existing.slice(0, startIdx).trimEnd() +
+        '\n\n' +
+        block +
+        '\n' +
+        existing.slice(endIdx + END_MARKER.length).replace(/^\r?\n/, '');
+    } else {
+      nextContent = existing.trimEnd() + '\n\n' + block + '\n';
+    }
+  } else {
+    nextContent = '#!/bin/sh\nset -e\n\n' + block + '\n';
+  }
+
+  writeFileSync(hookPath, nextContent, 'utf8');
+  try {
+    chmodSync(hookPath, 0o755);
+  } catch {
+    // chmod may be a no-op on Windows filesystems
+  }
+
+  return { installed: true, hookPath };
+}
+
+/**
+ * Remove only the envshroud managed block from `.git/hooks/pre-commit`.
+ * Deletes the file if nothing else remains besides the default shebang.
+ *
+ * @param {{ cwd?: string }} [options]
+ */
+export function uninstallHook(options = {}) {
+  const cwd = options.cwd ?? process.cwd();
+  const { hasGit, hookPath } = getHookPath(cwd);
+  if (!hasGit || !existsSync(hookPath)) {
+    return { removed: false, hookPath };
+  }
+
+  const existing = readFileSync(hookPath, 'utf8');
+  const startIdx = existing.indexOf(START_MARKER);
+  const endIdx = existing.indexOf(END_MARKER);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+    return { removed: false, hookPath };
+  }
+
+  const remaining = (
+    existing.slice(0, startIdx) + existing.slice(endIdx + END_MARKER.length)
+  ).trim();
+
+  if (!remaining || remaining === '#!/bin/sh' || remaining === '#!/bin/sh\nset -e') {
+    unlinkSync(hookPath);
+  } else {
+    writeFileSync(hookPath, remaining + '\n', 'utf8');
+  }
+
+  return { removed: true, hookPath };
+}
+
+/**
+ * Return git-staged files (added, copied, modified, renamed) relative to `cwd`.
+ *
+ * @param {{ cwd?: string }} [options]
+ * @returns {string[]}
+ */
+export function getStagedFiles(options = {}) {
+  const cwd = options.cwd ?? process.cwd();
+  let output;
+  try {
+    output = execFileSync(
+      'git',
+      ['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
+      { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+  } catch (err) {
+    throw new Error(`Failed to list git staged files: ${err.message}`);
+  }
+  return output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}

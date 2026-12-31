@@ -4,14 +4,14 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#)
 
-Zero-dependency CLI and streaming library to run commands, scrub logs, scan repositories for leaked credentials, diff env files, generate safe `.env.example` templates, and audit configs **without leaking secrets** into terminal output, CI artifacts, or AI coding agent context windows.
+Zero-dependency CLI, **stdio MCP server**, **reusable GitHub Action**, and streaming library to run commands, scrub logs, scan repositories for leaked credentials, manage pre-commit hooks, diff env files, and audit configs **without exposing secrets** to terminals, CI artifacts, or AI coding agent context windows.
 
-- **Zero dependencies** — pure Node.js ESM (`>= 20`), ~26 kB packed
+- **Zero dependencies** — pure Node.js ESM (`>= 20`)
+- **Built-in MCP server (`envshroud mcp`)** — let Claude Code, Claude Desktop, Cursor, or Cline safely inspect `.env` schemas, diff env files, scan repos, and redact logs without ever reading raw `.env` values (with path-traversal protection enabled by default)
+- **Git pre-commit hook (`envshroud hook install`)** — blocks commits with leaked secrets using `envshroud scan --staged` while preserving existing hooks
+- **Reusable GitHub Action (`action.yml`)** — drop into any repo's workflow with optional SARIF 2.1.0 Code Scanning output
 - **26 built-in credential patterns** — Anthropic, OpenAI, Stripe, GitHub, GitLab, AWS, Slack, Google, SendGrid, npm, PyPI, Hugging Face, Replicate, Resend, Linear, Supabase, PlanetScale, DigitalOcean, Doppler, Databricks, JWT, PEM private keys, `Authorization: Bearer`/`Basic` headers, and URI credentials
 - **Chunk-boundary-safe streaming redaction** — catches secrets even when split across arbitrary chunks or encoded as URL-encoded, Base64, or JSON-escaped strings
-- **Repo secret scanner with SARIF 2.1.0** — upload findings straight to GitHub Code Scanning, with `.envshroudignore`, inline `envshroud-ignore` comments, and opt-in Shannon entropy detection (`--entropy`)
-- **Agent-safe `.env` tooling** — `schema`, `diff`, `init`, `check`, and `doctor` never print raw secret values
-- **Project config support** — `.envshroudrc.json` / `envshroud.config.json`
 - **TypeScript declarations included**
 
 ## Quickstart
@@ -26,9 +26,17 @@ envshroud run -e .env -e .env.local --allow DATABASE_URL,API_KEY -- node server.
 # Scrub piped output from any tool
 my-tool 2>&1 | envshroud redact --mode hash
 
-# Scan a repository for leaked secrets (text, json, or SARIF 2.1.0)
+# Scan a repository (or only staged files) for leaked secrets
 envshroud scan .
+envshroud scan --staged
 envshroud scan . --entropy --format sarif > envshroud.sarif
+
+# Install a zero-dependency git pre-commit hook
+envshroud hook install
+envshroud hook status
+
+# Start the secret-safe stdio MCP server for AI coding agents
+envshroud mcp
 
 # Inspect a safe .env manifest (no secret values or comments ever printed)
 envshroud schema .env
@@ -46,6 +54,44 @@ envshroud check .env --example .env.example --format sarif
 
 # Check repository env hygiene (.gitignore, .env.example drift, config)
 envshroud doctor
+```
+
+## Use as an MCP Server (Claude Code / Claude Desktop / Cursor)
+
+Give your coding agent safe visibility into your project's `.env` structure and secret scans **without letting it read plaintext secrets**:
+
+```json
+{
+  "mcpServers": {
+    "envshroud": {
+      "command": "envshroud",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Exposed MCP tools (all restricted to the project root by default unless `--allow-outside-cwd` is passed):
+- `envshroud_schema` — inspect keys, inferred types, sensitivity flags, and coarse length buckets
+- `envshroud_check` — validate `.env` against `.env.example` and detect real secrets in example files
+- `envshroud_diff` — compare two env files by key presence, type, and SHA-256 fingerprint
+- `envshroud_scan` — scan files/directories and return redacted hashed previews only
+- `envshroud_redact` — scrub log snippets against `.env` and built-in credential patterns
+- `envshroud_doctor` — check `.gitignore`, `.env.example` drift, and config presence
+
+## Use as a GitHub Action
+
+```yaml
+- uses: actions/checkout@v5
+- uses: alessiocapelli9-max/envshroud@v0.3.0
+  with:
+    path: '.'
+    format: 'sarif'
+    sarif-file: 'envshroud.sarif'
+    exit-zero: 'true'
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: envshroud.sarif
 ```
 
 ## Redaction modes
@@ -85,17 +131,6 @@ fixtures/
 *.snap
 ```
 
-## GitHub Actions (SARIF Code Scanning)
-
-```yaml
-- name: Scan for leaked secrets
-  run: npx envshroud scan . --format sarif --exit-zero > envshroud.sarif
-- name: Upload SARIF
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: envshroud.sarif
-```
-
 ## Programmatic API
 
 ```js
@@ -113,22 +148,16 @@ import {
   scanToSarif,
   checkToSarif,
   loadConfig,
+  MCP_TOOLS,
+  callMcpTool,
+  handleMcpMessage,
+  startMcpServer,
+  getHookStatus,
+  installHook,
+  uninstallHook,
+  getStagedFiles,
   runWithRedaction,
 } from 'envshroud';
-
-const redactor = createRedactor(
-  {
-    API_KEY: 'example-secret-1234',
-    DATABASE_URL: 'postgres://app:password@localhost:5432/mydb',
-  },
-  { mode: 'label' },
-);
-
-console.log(redactor.redact('Failed connecting with password'));
-// Failed connecting with [REDACTED:DATABASE_URL]
-
-// Streaming transform (chunk-boundary-safe)
-process.stdin.pipe(redactor.createStream()).pipe(process.stdout);
 ```
 
 ## Try the interactive demo

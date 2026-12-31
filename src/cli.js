@@ -9,6 +9,8 @@ import { scanPaths } from './scanner.js';
 import { diffEnv, generateExampleEnv, runDoctor } from './diff.js';
 import { checkToSarif, scanToSarif } from './sarif.js';
 import { loadConfig } from './config.js';
+import { startMcpServer } from './mcp.js';
+import { getHookStatus, getStagedFiles, installHook, uninstallHook } from './hooks.js';
 import { runWithRedaction } from './runner.js';
 
 const PKG_VERSION = JSON.parse(
@@ -16,8 +18,8 @@ const PKG_VERSION = JSON.parse(
 ).version;
 
 const HELP_TEXT = `envshroud v${PKG_VERSION}
-Run commands, scrub piped logs, scan repositories, diff env files, and audit
-configs without exposing secrets in terminal output or AI coding agents.
+Run commands, scrub piped logs, scan repositories, manage pre-commit hooks,
+and expose secret-safe MCP tools without leaking credentials to AI agents.
 
 Usage:
   envshroud run [options] -- <command> [args...]
@@ -28,50 +30,58 @@ Usage:
   envshroud diff <fileA> <fileB> [options]
   envshroud init [sourceEnv] [options]
   envshroud doctor [options]
+  envshroud hook <install|uninstall|status> [options]
+  envshroud mcp [options]
 
 Commands:
   run       Load .env file(s), inject into a child command, and redact stdout/stderr live
   redact    Read stdin and stream redacted text to stdout
-  scan      Recursively scan files/directories for leaked credentials (text, json, sarif)
+  scan      Recursively scan files/directories (or --staged) for leaked credentials
   schema    Print a safe manifest of env variable names/types/length buckets (no values)
   check     Validate .env against .env.example and scan example files for leaked secrets
   diff      Compare two env files safely (key drift, hash mismatch, type mismatch)
   init      Generate a safe .env.example template from an existing .env file
   doctor    Check repository env hygiene (.gitignore, .env.example drift, config)
+  hook      Install, uninstall, or inspect the git pre-commit secret-scan hook
+  mcp       Start a zero-dependency stdio MCP server for AI coding agents
 
 Options:
-  -e, --env-file <path>   Env file to load (repeatable; defaults to .env if present)
-      --example <path>    Example file for 'check' (defaults to .env.example if present)
-  -o, --out <path>        Output file path for 'init' (defaults to .env.example)
-      --config <path>     Config file path (.envshroudrc.json / envshroud.config.json)
-      --mode <mode>       Redaction format: label (default), mask, or hash
-      --format <fmt>      Output format: text (default), json, or sarif
-      --allow <keys>      Comma-separated env keys to inject into child ('run' only)
-      --mask <keys>       Comma-separated extra keys to force-mask
-      --ignore <keys>     Comma-separated keys to never mask
-      --ignore-path <p>   Path/glob to ignore in 'scan' (repeatable)
-      --entropy           Enable opt-in high-entropy secret detection in 'scan'
-      --include-env       Include .env files when running 'scan'
-      --placeholder-all   Replace all values (not just sensitive ones) in 'init'
-      --force             Overwrite existing output file in 'init'
-      --no-inherit-mask   Do not auto-mask sensitive keys already in process.env
-      --no-patterns       Disable built-in token/API-key pattern redaction
-      --no-variants       Disable URL-encoded, JSON-escaped, and Base64 variants
-      --min-length <n>    Minimum secret length to redact (default: 4)
-      --shell             Run command via the system shell ('run' only)
-      --strict            Fail 'check' on warnings as well as errors
-      --exit-zero         Always exit 0 from 'scan' (advisory CI mode)
-      --json              Shorthand for --format json
-  -h, --help              Show this help message
-  -v, --version           Show version number
+  -e, --env-file <path>    Env file to load (repeatable; defaults to .env if present)
+      --example <path>     Example file for 'check' (defaults to .env.example if present)
+  -o, --out <path>         Output file path for 'init' (defaults to .env.example)
+      --config <path>      Config file path (.envshroudrc.json / envshroud.config.json)
+      --mode <mode>        Redaction format: label (default), mask, or hash
+      --format <fmt>       Output format: text (default), json, or sarif
+      --allow <keys>       Comma-separated env keys to inject into child ('run' only)
+      --mask <keys>        Comma-separated extra keys to force-mask
+      --ignore <keys>      Comma-separated keys to never mask
+      --ignore-path <p>    Path/glob to ignore in 'scan' (repeatable)
+      --staged             Scan only git-staged files ('scan' only)
+      --entropy            Enable opt-in high-entropy secret detection ('scan' / 'hook')
+      --include-env        Include .env files when running 'scan'
+      --placeholder-all    Replace all values (not just sensitive ones) in 'init'
+      --force              Overwrite existing output file in 'init'
+      --allow-outside-cwd  Allow MCP tools to access paths outside cwd (off by default)
+      --no-inherit-mask    Do not auto-mask sensitive keys already in process.env
+      --no-patterns        Disable built-in token/API-key pattern redaction
+      --no-variants        Disable URL-encoded, JSON-escaped, and Base64 variants
+      --min-length <n>     Minimum secret length to redact (default: 4)
+      --shell              Run command via the system shell ('run' only)
+      --strict             Fail 'check' on warnings as well as errors
+      --exit-zero          Always exit 0 from 'scan' (advisory CI mode)
+      --json               Shorthand for --format json
+  -h, --help               Show this help message
+  -v, --version            Show version number
 
 Examples:
   envshroud run -- npm test
   envshroud scan . --format sarif > envshroud.sarif
+  envshroud scan --staged
+  envshroud hook install
+  envshroud mcp
   envshroud diff .env.staging .env.production
   envshroud init .env --out .env.example
   envshroud doctor
-  envshroud check .env --example .env.example --strict
 `;
 
 function splitCsv(raw) {
@@ -97,10 +107,12 @@ function parseCliArgs(argv) {
     mask: [],
     ignore: [],
     ignorePaths: [],
+    staged: false,
     entropy: undefined,
     includeEnv: false,
     placeholderAll: false,
     force: false,
+    allowOutsideCwd: false,
     inheritMask: undefined,
     patterns: undefined,
     variants: undefined,
@@ -170,6 +182,8 @@ function parseCliArgs(argv) {
       opts.ignorePaths.push(takeValue(arg));
     } else if (arg.startsWith('--ignore-path=')) {
       opts.ignorePaths.push(arg.slice('--ignore-path='.length));
+    } else if (arg === '--staged') {
+      opts.staged = true;
     } else if (arg === '--entropy') {
       opts.entropy = true;
     } else if (arg === '--include-env') {
@@ -178,6 +192,8 @@ function parseCliArgs(argv) {
       opts.placeholderAll = true;
     } else if (arg === '--force') {
       opts.force = true;
+    } else if (arg === '--allow-outside-cwd') {
+      opts.allowOutsideCwd = true;
     } else if (arg === '--no-inherit-mask') {
       opts.inheritMask = false;
     } else if (arg === '--no-patterns') {
@@ -379,6 +395,48 @@ async function main() {
 
   const [command, ...rest] = opts.positionals;
 
+  if (command === 'mcp') {
+    await startMcpServer({
+      cwd: process.cwd(),
+      allowOutsideCwd: opts.allowOutsideCwd,
+    });
+    return;
+  }
+
+  if (command === 'hook') {
+    const action = rest[0] ?? 'status';
+    if (action === 'install') {
+      const result = installHook({ cwd: process.cwd(), entropy: opts.entropy });
+      process.stdout.write(`Installed pre-commit hook at ${result.hookPath}\n`);
+      return;
+    }
+    if (action === 'uninstall') {
+      const result = uninstallHook({ cwd: process.cwd() });
+      process.stdout.write(
+        result.removed
+          ? `Removed envshroud pre-commit hook from ${result.hookPath}\n`
+          : 'No envshroud pre-commit hook found to remove.\n',
+      );
+      return;
+    }
+    if (action === 'status') {
+      const status = getHookStatus({ cwd: process.cwd() });
+      if (opts.format === 'json') {
+        process.stdout.write(`${JSON.stringify(status, null, 2)}\n`);
+      } else if (!status.hasGit) {
+        process.stdout.write('No .git directory found.\n');
+      } else {
+        process.stdout.write(
+          status.installed
+            ? `Installed: ${status.hookPath}\n`
+            : `Not installed (${status.hookPath})\n`,
+        );
+      }
+      return;
+    }
+    throw new Error(`Unknown hook subcommand "${action}". Expected install, uninstall, or status.`);
+  }
+
   if (command === 'run') {
     if (commandArgs.length === 0) {
       throw new Error('Missing command to run. Usage: envshroud run [options] -- <command> [args...]');
@@ -416,7 +474,30 @@ async function main() {
   }
 
   if (command === 'scan') {
-    const targets = rest.length > 0 ? rest : ['.'];
+    let targets = rest.length > 0 ? rest : ['.'];
+    if (opts.staged) {
+      const staged = getStagedFiles({ cwd: process.cwd() });
+      if (staged.length === 0) {
+        const emptyReport = {
+          ok: true,
+          filesScanned: 0,
+          filesSkipped: 0,
+          errorCount: 0,
+          warningCount: 0,
+          findings: [],
+        };
+        if (opts.format === 'json') {
+          process.stdout.write(`${JSON.stringify(emptyReport, null, 2)}\n`);
+        } else if (opts.format === 'sarif') {
+          process.stdout.write(`${JSON.stringify(scanToSarif(emptyReport), null, 2)}\n`);
+        } else {
+          process.stdout.write('PASS: No staged files to scan.\n');
+        }
+        return;
+      }
+      targets = staged;
+    }
+
     const report = scanPaths(targets, {
       ignorePaths: opts.ignorePaths,
       entropy: opts.entropy,
@@ -537,7 +618,7 @@ async function main() {
     }
     const outPath = resolve(opts.out ?? '.env.example');
     if (existsSync(outPath) && !opts.force) {
-      throw new Error(`Output file already exists: ${outPath}. Use --force to overwrite.`);
+      throw new Error(`Output file already exists: ${opts.out ?? '.env.example'}. Use --force to overwrite.`);
     }
     const template = generateExampleEnv(loadEnvFile(fullSource), {
       placeholderAll: opts.placeholderAll,

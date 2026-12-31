@@ -1,7 +1,7 @@
 {
   "name": "envshroud",
-  "version": "0.2.0",
-  "description": "Zero-dependency CLI and streaming library to run commands, scrub logs, scan repos for leaked credentials, diff env files, and audit configs without leaking secrets into terminal output or AI coding agents.",
+  "version": "0.3.0",
+  "description": "Zero-dependency CLI, MCP server, GitHub Action, and streaming library to run commands, scrub logs, scan repos for leaked credentials (SARIF 2.1.0), and audit .env files without exposing secrets to terminals or AI agents.",
   "type": "module",
   "bin": {
     "envshroud": "./src/cli.js"
@@ -17,6 +17,7 @@
   "files": [
     "src",
     "types",
+    "action.yml",
     "README.md",
     "LICENSE"
   ],

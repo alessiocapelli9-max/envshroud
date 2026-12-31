@@ -2,6 +2,15 @@
 
 All notable changes to `envshroud` are documented here.
 
+## 0.3.0 — 2026-12-31
+
+### Added
+- Built-in zero-dependency stdio **MCP server** (`envshroud mcp`) exposing 6 secret-safe tools (`envshroud_schema`, `envshroud_check`, `envshroud_diff`, `envshroud_scan`, `envshroud_redact`, `envshroud_doctor`) with project-root path-traversal protection enabled by default
+- Zero-dependency git pre-commit hook manager (`envshroud hook install|uninstall|status`) that preserves existing user hook commands
+- `envshroud scan --staged` for scanning only git-staged files
+- Reusable composite GitHub Action (`action.yml`) with SARIF 2.1.0 support
+- Upgraded CI workflow to `actions/checkout@v5` and `actions/setup-node@v5` (clearing Node 20 runner deprecation warnings) and self-tests `./` composite action
+
 ## 0.2.0 — 2026-12-31
 
 ### Added

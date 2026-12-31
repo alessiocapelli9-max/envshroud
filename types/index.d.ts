@@ -234,6 +234,45 @@ export function runDoctor(options?: { cwd?: string; configPath?: string | null }
 export function scanToSarif(report: ScanReport): Record<string, unknown>;
 export function checkToSarif(report: CheckEnvReport): Record<string, unknown>;
 export function loadConfig(options?: { cwd?: string; configPath?: string | null }): EnvshroudConfig;
+export interface McpToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface HookStatus {
+  hasGit: boolean;
+  installed: boolean;
+  hookPath: string | null;
+}
+
+export const MCP_TOOLS: McpToolDefinition[];
+
+export function callMcpTool(
+  name: string,
+  args?: Record<string, unknown>,
+  options?: { cwd?: string; allowOutsideCwd?: boolean },
+): unknown;
+export function handleMcpMessage(
+  message: Record<string, unknown>,
+  options?: { cwd?: string; allowOutsideCwd?: boolean },
+): Record<string, unknown> | null;
+export function startMcpServer(options?: {
+  cwd?: string;
+  allowOutsideCwd?: boolean;
+  input?: NodeJS.ReadableStream;
+  output?: NodeJS.WritableStream;
+}): Promise<void>;
+export function getHookStatus(options?: { cwd?: string }): HookStatus;
+export function installHook(options?: { cwd?: string; entropy?: boolean }): {
+  installed: boolean;
+  hookPath: string;
+};
+export function uninstallHook(options?: { cwd?: string }): {
+  removed: boolean;
+  hookPath: string | null;
+};
+export function getStagedFiles(options?: { cwd?: string }): string[];
 export function runWithRedaction(
   command: string,
   args?: string[],

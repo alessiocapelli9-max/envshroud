@@ -1,0 +1,46 @@
+name: envshroud secret scan
+description: Scan repositories for leaked credentials and audit .env.example files with zero dependencies and optional SARIF 2.1.0 output.
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: Path(s) to scan (space-separated). Defaults to repository root.
+    required: false
+    default: '.'
+  entropy:
+    description: Enable opt-in Shannon entropy secret detection ('true' or 'false').
+    required: false
+    default: 'false'
+  format:
+    description: Output format ('text', 'json', or 'sarif').
+    required: false
+    default: 'text'
+  sarif-file:
+    description: Optional file path to write SARIF output when format is 'sarif'.
+    required: false
+    default: ''
+  exit-zero:
+    description: Always exit with code 0 even if findings are detected ('true' or 'false').
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Run envshroud scan
+      shell: bash
+      run: |
+        ARGS="scan ${{ inputs.path }} --format ${{ inputs.format }}"
+        if [ "${{ inputs.entropy }}" = "true" ]; then
+          ARGS="$ARGS --entropy"
+        fi
+        if [ "${{ inputs.exit-zero }}" = "true" ]; then
+          ARGS="$ARGS --exit-zero"
+        fi
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          node "${{ github.action_path }}/src/cli.js" $ARGS > "${{ inputs.sarif-file }}"
+        else
+          node "${{ github.action_path }}/src/cli.js" $ARGS
+        fi
