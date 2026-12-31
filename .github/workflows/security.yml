@@ -1,0 +1,28 @@
+name: Security Scan
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+
+      - name: Run envshroud secret scan
+        uses: ./
+        with:
+          path: '.'
+          format: 'text'
+
+      - name: Check env hygiene
+        run: node src/cli.js doctor

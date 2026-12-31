@@ -2,6 +2,15 @@
 
 All notable changes to `envshroud` are documented here.
 
+## 0.3.1 — 2026-12-31
+
+### Added
+- Cross-platform CI matrix covering Ubuntu (`20.x`, `22.x`, `24.x`), Windows (`24.x`), and macOS (`24.x`)
+- Tag-triggered npm release workflow (`.github/workflows/release.yml`) with provenance when `NPM_TOKEN` is configured
+- Weekly scheduled security scan workflow (`.github/workflows/security.yml`)
+- Dependabot config (`.github/dependabot.yml`) for weekly GitHub Actions updates
+- `CODE_OF_CONDUCT.md` and `PUBLISHING.md`
+
 ## 0.3.0 — 2026-12-31
 
 ### Added
