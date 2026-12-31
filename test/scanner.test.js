@@ -85,6 +85,16 @@ describe('scanner', () => {
       assert.equal(sarif.runs[0].results.length, 1);
       assert.equal(sarif.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, 'src/index.js');
       assert.equal(sarifOut.includes(secret), false);
+
+      // Verify CLI GitHub workflow command annotations
+      const ghOut = execFileSync(
+        process.execPath,
+        [CLI, 'scan', '.', '--format', 'github', '--exit-zero'],
+        { cwd: dir, encoding: 'utf8' },
+      );
+      assert.ok(ghOut.startsWith('::error file=src/index.js,line=1,col='));
+      assert.ok(ghOut.includes('title=envshroud [HUGGINGFACE_TOKEN]'));
+      assert.equal(ghOut.includes(secret), false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

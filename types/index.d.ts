@@ -233,6 +233,8 @@ export function generateExampleEnv(
 export function runDoctor(options?: { cwd?: string; configPath?: string | null }): DoctorReport;
 export function scanToSarif(report: ScanReport): Record<string, unknown>;
 export function checkToSarif(report: CheckEnvReport): Record<string, unknown>;
+export function scanToGithubAnnotations(report: ScanReport): string;
+export function checkToGithubAnnotations(report: CheckEnvReport): string;
 export function loadConfig(options?: { cwd?: string; configPath?: string | null }): EnvshroudConfig;
 export interface McpToolDefinition {
   name: string;

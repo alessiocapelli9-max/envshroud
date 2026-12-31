@@ -2,6 +2,14 @@
 
 All notable changes to `envshroud` are documented here.
 
+## 0.4.0 — 2026-12-31
+
+### Added
+- `--format github` workflow command annotations on `envshroud scan` and `envshroud check` for inline PR annotations without Code Scanning (closes #4)
+- Multi-client MCP setup guide at `docs/mcp.md` covering Claude Code, Claude Desktop, Cursor, Windsurf, and Cline (closes #5)
+- Streaming throughput benchmark script at `examples/bench.js` using `node:perf_hooks` (closes #7)
+- Merged Dependabot updates bumping `actions/checkout` and `actions/setup-node` to `v7`
+
 ## 0.3.1 — 2026-12-31
 
 ### Added

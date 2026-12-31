@@ -7,7 +7,12 @@ import { createRedactor } from './redactor.js';
 import { checkEnv, describeEnv } from './audit.js';
 import { scanPaths } from './scanner.js';
 import { diffEnv, generateExampleEnv, runDoctor } from './diff.js';
-import { checkToSarif, scanToSarif } from './sarif.js';
+import {
+  checkToGithubAnnotations,
+  checkToSarif,
+  scanToGithubAnnotations,
+  scanToSarif,
+} from './sarif.js';
 import { loadConfig } from './config.js';
 import { startMcpServer } from './mcp.js';
 import { getHookStatus, getStagedFiles, installHook, uninstallHook } from './hooks.js';
@@ -51,7 +56,7 @@ Options:
   -o, --out <path>         Output file path for 'init' (defaults to .env.example)
       --config <path>      Config file path (.envshroudrc.json / envshroud.config.json)
       --mode <mode>        Redaction format: label (default), mask, or hash
-      --format <fmt>       Output format: text (default), json, or sarif
+      --format <fmt>       Output format: text (default), json, sarif, or github
       --allow <keys>       Comma-separated env keys to inject into child ('run' only)
       --mask <keys>        Comma-separated extra keys to force-mask
       --ignore <keys>      Comma-separated keys to never mask
@@ -490,6 +495,8 @@ async function main() {
           process.stdout.write(`${JSON.stringify(emptyReport, null, 2)}\n`);
         } else if (opts.format === 'sarif') {
           process.stdout.write(`${JSON.stringify(scanToSarif(emptyReport), null, 2)}\n`);
+        } else if (opts.format === 'github') {
+          // No annotations to emit
         } else {
           process.stdout.write('PASS: No staged files to scan.\n');
         }
@@ -507,10 +514,12 @@ async function main() {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else if (opts.format === 'sarif') {
       process.stdout.write(`${JSON.stringify(scanToSarif(report), null, 2)}\n`);
+    } else if (opts.format === 'github') {
+      process.stdout.write(scanToGithubAnnotations(report));
     } else if (opts.format === 'text') {
       process.stdout.write(formatScanText(report));
     } else {
-      throw new Error(`Invalid format "${opts.format}". Expected text, json, or sarif.`);
+      throw new Error(`Invalid format "${opts.format}". Expected text, json, sarif, or github.`);
     }
     process.exitCode = opts.exitZero || report.ok ? 0 : 1;
     return;
@@ -577,10 +586,12 @@ async function main() {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else if (opts.format === 'sarif') {
       process.stdout.write(`${JSON.stringify(checkToSarif(report), null, 2)}\n`);
+    } else if (opts.format === 'github') {
+      process.stdout.write(checkToGithubAnnotations(report));
     } else if (opts.format === 'text') {
       process.stdout.write(formatCheckText(report));
     } else {
-      throw new Error(`Invalid format "${opts.format}". Expected text, json, or sarif.`);
+      throw new Error(`Invalid format "${opts.format}". Expected text, json, sarif, or github.`);
     }
     process.exitCode = report.ok ? 0 : 1;
     return;

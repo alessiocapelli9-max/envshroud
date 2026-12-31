@@ -10,6 +10,19 @@ function toSarifLevel(severity) {
   return 'note';
 }
 
+function escapeAnnotationData(value) {
+  return String(value ?? '')
+    .replace(/%/g, '%25')
+    .replace(/\r/g, '%0D')
+    .replace(/\n/g, '%0A');
+}
+
+function escapeAnnotationProp(value) {
+  return escapeAnnotationData(value)
+    .replace(/:/g, '%3A')
+    .replace(/,/g, '%2C');
+}
+
 /**
  * Convert `envshroud scan` findings into a SARIF 2.1.0 log compatible with
  * GitHub Code Scanning (`github/codeql-action/upload-sarif`).
@@ -118,4 +131,46 @@ export function checkToSarif(report) {
       },
     ],
   };
+}
+
+/**
+ * Format `envshroud scan` findings as GitHub Actions workflow commands
+ * (`::error file=...,line=...,col=...,title=...::message`).
+ *
+ * @param {ReturnType<import('./scanner.js').scanPaths>} report
+ * @returns {string}
+ */
+export function scanToGithubAnnotations(report) {
+  return (
+    report.findings
+      .map((f) => {
+        const level = f.severity === 'error' ? 'error' : 'warning';
+        const file = escapeAnnotationProp(f.file.replace(/\\/g, '/'));
+        const title = escapeAnnotationProp(`envshroud [${f.ruleId}]`);
+        const msg = escapeAnnotationData(f.message);
+        return `::${level} file=${file},line=${f.line},col=${f.column},title=${title}::${msg}`;
+      })
+      .join('\n') + (report.findings.length > 0 ? '\n' : '')
+  );
+}
+
+/**
+ * Format `envshroud check` issues as GitHub Actions workflow commands.
+ *
+ * @param {ReturnType<import('./audit.js').checkEnv>} report
+ * @returns {string}
+ */
+export function checkToGithubAnnotations(report) {
+  return (
+    report.issues
+      .map((issue) => {
+        const level = issue.severity === 'error' ? 'error' : 'warning';
+        const file = escapeAnnotationProp((issue.file ?? '.env').replace(/\\/g, '/'));
+        const linePart = issue.line ? `,line=${issue.line}` : '';
+        const title = escapeAnnotationProp(`envshroud [${issue.code}]`);
+        const msg = escapeAnnotationData(issue.message);
+        return `::${level} file=${file}${linePart},title=${title}::${msg}`;
+      })
+      .join('\n') + (report.issues.length > 0 ? '\n' : '')
+  );
 }

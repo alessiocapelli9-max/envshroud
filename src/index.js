@@ -13,7 +13,12 @@ export { createRedactor } from './redactor.js';
 export { describeEnv, checkEnv } from './audit.js';
 export { scanText, scanPaths } from './scanner.js';
 export { diffEnv, generateExampleEnv, runDoctor } from './diff.js';
-export { scanToSarif, checkToSarif } from './sarif.js';
+export {
+  scanToSarif,
+  checkToSarif,
+  scanToGithubAnnotations,
+  checkToGithubAnnotations,
+} from './sarif.js';
 export { loadConfig } from './config.js';
 export { MCP_TOOLS, callMcpTool, handleMcpMessage, startMcpServer } from './mcp.js';
 export { getHookStatus, installHook, uninstallHook, getStagedFiles } from './hooks.js';

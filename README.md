@@ -56,9 +56,9 @@ envshroud check .env --example .env.example --format sarif
 envshroud doctor
 ```
 
-## Use as an MCP Server (Claude Code / Claude Desktop / Cursor)
+## Use as an MCP Server (Claude Code / Claude Desktop / Cursor / Windsurf / Cline)
 
-Give your coding agent safe visibility into your project's `.env` structure and secret scans **without letting it read plaintext secrets**:
+Give your coding agent safe visibility into your project's `.env` structure and secret scans **without letting it read plaintext secrets**. See [docs/mcp.md](./docs/mcp.md) for full setup snippets for Claude Code, Claude Desktop, Cursor, Windsurf, and Cline.
 
 ```json
 {
