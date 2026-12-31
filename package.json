@@ -1,0 +1,55 @@
+{
+  "name": "envshroud",
+  "version": "0.2.0",
+  "description": "Zero-dependency CLI and streaming library to run commands, scrub logs, scan repos for leaked credentials, diff env files, and audit configs without leaking secrets into terminal output or AI coding agents.",
+  "type": "module",
+  "bin": {
+    "envshroud": "./src/cli.js"
+  },
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node src/cli.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "env",
+    "dotenv",
+    "secrets",
+    "redaction",
+    "security",
+    "cli",
+    "streaming",
+    "ai-agent",
+    "mcp",
+    "claude",
+    "sanitizer",
+    "scrub",
+    "zero-dependency"
+  ],
+  "author": "Alessio Capelli <alessiocapelli9@gmail.com>",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/alessiocapelli9-max/envshroud/issues"
+  },
+  "homepage": "https://github.com/alessiocapelli9-max/envshroud#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alessiocapelli9-max/envshroud.git"
+  }
+}

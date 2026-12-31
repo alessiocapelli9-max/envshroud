@@ -1,0 +1,18 @@
+export { parseEnv, loadEnvFile } from './env-parser.js';
+export {
+  SECRET_PATTERNS,
+  detectSecretPattern,
+  extractUriPassword,
+  isSensitiveKey,
+  inferValueType,
+  lengthBucket,
+  shannonEntropy,
+  isHighEntropySecret,
+} from './classify.js';
+export { createRedactor } from './redactor.js';
+export { describeEnv, checkEnv } from './audit.js';
+export { scanText, scanPaths } from './scanner.js';
+export { diffEnv, generateExampleEnv, runDoctor } from './diff.js';
+export { scanToSarif, checkToSarif } from './sarif.js';
+export { loadConfig } from './config.js';
+export { runWithRedaction } from './runner.js';
