@@ -1,6 +1,5 @@
 # envshroud
 
-[![Release](https://img.shields.io/github/v/release/alessiocapelli9-max/envshroud)](https://github.com/alessiocapelli9-max/envshroud/releases/latest)
 [![CI](https://github.com/alessiocapelli9-max/envshroud/actions/workflows/ci.yml/badge.svg)](https://github.com/alessiocapelli9-max/envshroud/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#)
@@ -24,7 +23,7 @@
 
 ## Instant Quickstart
 
-Try it right now with zero install (works directly from GitHub, or install `@alessiocapelli9-max/envshroud` from GitHub Packages):
+Try it right now with zero install (works directly from GitHub, or via `npx envshroud` once published to npm):
 
 ```bash
 # Run any command with .env injected and live stdout/stderr redaction
@@ -38,13 +37,6 @@ npx github:alessiocapelli9-max/envshroud scan .
 
 # Install a zero-dependency git pre-commit hook (preserves existing hooks)
 npx github:alessiocapelli9-max/envshroud hook install
-```
-
-Or install from **GitHub Packages** (`https://npm.pkg.github.com`):
-
-```bash
-echo "@alessiocapelli9-max:registry=https://npm.pkg.github.com" >> .npmrc
-npm install @alessiocapelli9-max/envshroud
 ```
 
 ## Key Features
@@ -79,6 +71,7 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 - uses: alessiocapelli9-max/envshroud@v0.5.1
   with:
     path: '.'
+    # diff: 'origin/main'  # uncomment with fetch-depth: 0 to scan PR diffs only
     format: 'sarif'
     sarif-file: 'envshroud.sarif'
     exit-zero: 'true'
@@ -93,7 +86,7 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 | --- | --- |
 | `envshroud run [opts] -- <cmd>` | Inject `.env` (with optional `--allow`) and redact stdout/stderr live |
 | `envshroud redact [opts]` | Stream-scrub piped stdin to stdout (`label`, `mask`, or `hash` mode) |
-| `envshroud scan [path...]` | Recursively scan files (or `--staged` / `--diff <ref>`) for leaked credentials |
+| `envshroud scan [path...]` | Recursively scan files (or `--staged`, or `--diff <ref>`) for leaked credentials |
 | `envshroud schema [file]` | Print a safe `.env` manifest (names, inferred types, sensitivity, length buckets) |
 | `envshroud check [file]` | Validate `.env` vs `.env.example` and catch real secrets in example files |
 | `envshroud diff <a> <b>` | Compare two env files safely via SHA-256 fingerprint & type mismatches (`text`, `json`, or `markdown`) |
@@ -103,6 +96,25 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 | `envshroud mcp` | Start the secret-safe stdio MCP server for AI coding agents |
 
 `check` reports an `EMPTY_VALUE` warning for each blank `.env` value by default. If your project intentionally leaves optional keys blank, use `envshroud check --strict --no-empty-check` to suppress those warnings. Strict mode still fails on all other warnings and errors. In the API, use `checkEnv({ envParsed, exampleParsed, strict: true, emptyCheck: false })`.
+
+`scan --diff <ref>` scans only the files changed on the current branch since it left `<ref>` (`git diff <ref>...HEAD`), for example `envshroud scan --diff origin/main` in a pull request job. Git needs the history of both branches for this, so set `fetch-depth: 0` on `actions/checkout`.
+
+## Exit codes
+
+Every command exits `0` on success. A usage error, an unknown command or option, a missing file, or an invalid `--format` prints `envshroud error: ...` to stderr and exits `1`, for every command. `--help`, `--version`, and running with no command exit `0`.
+
+| Command | Exit `0` | Non-zero |
+| --- | --- | --- |
+| `run` | The child command exits `0` | The child command's own exit code. A child killed by a signal, or one that cannot start, exits `1` |
+| `redact` | stdin is fully streamed to stdout | `1` on a stream or setup error |
+| `scan` | No error-level findings (warnings alone still pass), or no staged/changed files to scan | `1` when error-level findings exist. `--exit-zero` makes findings exit `0` instead, for advisory CI runs; usage errors still exit `1` |
+| `schema` | The manifest is printed | `1` when the env file is missing or the format is invalid |
+| `check` | No errors. Warnings alone still pass | `1` on errors. With `--strict`, warnings also exit `1` |
+| `diff` | The two files have no key, value, or type drift | `1` when drift exists, or on a missing file or invalid format |
+| `init` | The template is written | `1` when the source is missing, or the output exists without `--force` |
+| `doctor` | No failed checks (warnings alone still pass) | `1` when any check fails |
+| `hook` | `install`, `uninstall`, and `status` complete, including "not installed" status | `1` on an unknown hook subcommand or a filesystem error |
+| `mcp` | The server shuts down normally when its stdio transport closes | `1` on a startup error |
 
 ## Configuration (`.envshroudrc.json`)
 
@@ -155,6 +167,7 @@ import {
   installHook,
   uninstallHook,
   getStagedFiles,
+  getChangedFiles,
   runWithRedaction,
 } from 'envshroud';
 ```
