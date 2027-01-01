@@ -175,7 +175,10 @@ export function parseEnv(content, options = {}) {
       const valStart = i;
       let valEnd = i;
       while (i < len && text[i] !== '\n') {
-        if (text[i] === '#' && i > valStart && (text[i - 1] === ' ' || text[i - 1] === '\t')) {
+        if (
+          text[i] === '#' &&
+          (i > valStart ? text[i - 1] === ' ' || text[i - 1] === '\t' : i > eqIdx + 1)
+        ) {
           valEnd = i;
           while (i < len && text[i] !== '\n') i++;
           break;
