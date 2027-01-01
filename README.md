@@ -85,7 +85,7 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 | --- | --- |
 | `envshroud run [opts] -- <cmd>` | Inject `.env` (with optional `--allow`) and redact stdout/stderr live |
 | `envshroud redact [opts]` | Stream-scrub piped stdin to stdout (`label`, `mask`, or `hash` mode) |
-| `envshroud scan [path...]` | Recursively scan files (or `--staged`) for leaked credentials |
+| `envshroud scan [path...]` | Recursively scan files (or `--staged`, or `--diff <ref>`) for leaked credentials |
 | `envshroud schema [file]` | Print a safe `.env` manifest (names, inferred types, sensitivity, length buckets) |
 | `envshroud check [file]` | Validate `.env` vs `.env.example` and catch real secrets in example files |
 | `envshroud diff <a> <b>` | Compare two env files safely via SHA-256 fingerprint & type mismatches (`text`, `json`, or `markdown`) |
@@ -95,6 +95,8 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 | `envshroud mcp` | Start the secret-safe stdio MCP server for AI coding agents |
 
 `check` reports an `EMPTY_VALUE` warning for each blank `.env` value by default. If your project intentionally leaves optional keys blank, use `envshroud check --strict --no-empty-check` to suppress those warnings. Strict mode still fails on all other warnings and errors. In the API, use `checkEnv({ envParsed, exampleParsed, strict: true, emptyCheck: false })`.
+
+`scan --diff <ref>` scans only the files changed on the current branch since it left `<ref>` (`git diff <ref>...HEAD`), for example `envshroud scan --diff origin/main` in a pull request job. Git needs the history of both branches for this, so set `fetch-depth: 0` on `actions/checkout`.
 
 ## Configuration (`.envshroudrc.json`)
 
@@ -147,6 +149,7 @@ import {
   installHook,
   uninstallHook,
   getStagedFiles,
+  getChangedFiles,
   runWithRedaction,
 } from 'envshroud';
 ```
