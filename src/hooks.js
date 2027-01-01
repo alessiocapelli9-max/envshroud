@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 const START_MARKER = '# envshroud-hook:start';
 const END_MARKER = '# envshroud-hook:end';
@@ -19,12 +19,42 @@ function buildHookBlock({ entropy = false } = {}) {
   ].join('\n');
 }
 
+/**
+ * The git directory of `cwd`: `.git` itself when it is a directory, or the
+ * path that a `.git` file names (a worktree or a submodule).
+ */
+function findGitDir(cwd) {
+  const dotGit = join(resolve(cwd), '.git');
+  if (!existsSync(dotGit)) {
+    return null;
+  }
+  if (statSync(dotGit).isDirectory()) {
+    return dotGit;
+  }
+  const content = readFileSync(dotGit, 'utf8');
+  const match = /^gitdir:[ \t]*(\S.*?)[ \t]*$/m.exec(content);
+  if (!match) {
+    throw new Error(`Malformed .git file at ${dotGit}: expected a "gitdir: <path>" line.`);
+  }
+  // A relative gitdir is relative to the folder that holds the .git file.
+  const gitDir = resolve(dirname(dotGit), match[1]);
+  if (!existsSync(gitDir) || !statSync(gitDir).isDirectory()) {
+    throw new Error(`Malformed .git file at ${dotGit}: "${match[1]}" is not a directory.`);
+  }
+  return gitDir;
+}
+
 function getHookPath(cwd) {
-  const gitDir = join(resolve(cwd), '.git');
-  if (!existsSync(gitDir)) {
+  const gitDir = findGitDir(cwd);
+  if (!gitDir) {
     return { hasGit: false, hooksDir: null, hookPath: null };
   }
-  const hooksDir = join(gitDir, 'hooks');
+  // A worktree keeps its own git directory but shares the hooks of the main one.
+  const commonFile = join(gitDir, 'commondir');
+  const commonDir = existsSync(commonFile)
+    ? resolve(gitDir, readFileSync(commonFile, 'utf8').trim())
+    : gitDir;
+  const hooksDir = join(commonDir, 'hooks');
   return { hasGit: true, hooksDir, hookPath: join(hooksDir, 'pre-commit') };
 }
 
