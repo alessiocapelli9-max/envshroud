@@ -125,6 +125,18 @@ export const SECRET_PATTERNS = [
     regex: /\bdapi[a-f0-9]{32}\b/g,
   },
   {
+    name: 'AZURE_CONNECTION_STRING',
+    prefix: 'AccountKey=',
+    regex: /\b(AccountKey=)(?!\[REDACTED)([A-Za-z0-9+/]{40,}={0,2})/gi,
+    groupSecret: 2,
+    replace: '$1[REDACTED:AZURE_CONNECTION_STRING]',
+  },
+  {
+    name: 'GCP_SERVICE_ACCOUNT',
+    prefix: '"type"',
+    regex: /"type"\s*:\s*"service_account"(?=[\s\S]{0,1200}"private_key"\s*:\s*")/g,
+  },
+  {
     name: 'JWT',
     prefix: 'eyJ',
     regex: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,

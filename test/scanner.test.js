@@ -99,4 +99,37 @@ describe('scanner', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('detects Azure Storage connection strings and GCP service-account JSON without leaking secrets', () => {
+    const fakeKey = 'A1b2C3d4E5f6G7h8'.repeat(5) + '123456==';
+    const azureConn = `DefaultEndpointsProtocol=https;AccountName=demo;AccountKey=${fakeKey};EndpointSuffix=core.windows.net`;
+    const gcpJson = JSON.stringify(
+      {
+        type: 'service_account',
+        project_id: 'demo-proj',
+        private_key: 'fake-key-marker-not-a-real-pem',
+      },
+      null,
+      2,
+    );
+
+    const azureFindings = scanText(azureConn, { file: 'storage.config' });
+    assert.equal(azureFindings.length, 1);
+    assert.equal(azureFindings[0].ruleId, 'AZURE_CONNECTION_STRING');
+    assert.equal(JSON.stringify(azureFindings).includes(fakeKey), false);
+
+    const gcpFindings = scanText(gcpJson, { file: 'gcp.json' });
+    assert.equal(gcpFindings.length, 1);
+    assert.equal(gcpFindings[0].ruleId, 'GCP_SERVICE_ACCOUNT');
+    assert.equal(JSON.stringify(gcpFindings).includes('fake-key-marker-not-a-real-pem'), false);
+
+    // Negative cases: short/placeholder AccountKey and service_account metadata without private_key
+    assert.equal(scanText('AccountKey=short', { file: 'doc.txt' }).length, 0);
+    assert.equal(
+      scanText(JSON.stringify({ type: 'service_account', displayName: 'CI bot' }), {
+        file: 'schema.json',
+      }).length,
+      0,
+    );
+  });
 });
