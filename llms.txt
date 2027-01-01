@@ -13,7 +13,7 @@ Use `envshroud` whenever an AI coding agent or CI pipeline needs to:
 - Inspect `.env` variable names, inferred types, sensitivity flags, and length buckets without ever reading raw secret values (`envshroud schema .env`, MCP tool `envshroud_schema`)
 - Audit `.env` against `.env.example` for missing, undocumented, duplicate, or blank keys and accidental real secrets (`envshroud check --strict [--no-empty-check]`, MCP tool `envshroud_check`)
 - Diff two `.env` files safely by SHA-256 fingerprint (`envshroud diff .env .env.prod [--format text|json|markdown]`, MCP tool `envshroud_diff`)
-- Scan a repository or staged files for leaked credentials (`envshroud scan . [--staged] [--entropy] [--format text|json|sarif|github]`, MCP tool `envshroud_scan`)
+- Scan a repository, staged files, or files changed since a base ref for leaked credentials (`envshroud scan . [--staged | --diff <ref>] [--entropy] [--format text|json|sarif|github]`, MCP tool `envshroud_scan`)
 - Scrub live command output or piped logs across chunk boundaries (`envshroud run -- <cmd>`, `envshroud redact`, MCP tool `envshroud_redact`)
 - Install a zero-dependency git pre-commit hook (`envshroud hook install`)
 

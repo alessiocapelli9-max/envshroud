@@ -15,7 +15,13 @@ import {
 } from './sarif.js';
 import { loadConfig } from './config.js';
 import { startMcpServer } from './mcp.js';
-import { getHookStatus, getStagedFiles, installHook, uninstallHook } from './hooks.js';
+import {
+  getChangedFiles,
+  getHookStatus,
+  getStagedFiles,
+  installHook,
+  uninstallHook,
+} from './hooks.js';
 import { runWithRedaction } from './runner.js';
 
 const PKG_VERSION = JSON.parse(
@@ -41,7 +47,7 @@ Usage:
 Commands:
   run       Load .env file(s), inject into a child command, and redact stdout/stderr live
   redact    Read stdin and stream redacted text to stdout
-  scan      Recursively scan files/directories (or --staged) for leaked credentials
+  scan      Recursively scan files/directories (or --staged / --diff) for leaked credentials
   schema    Print a safe manifest of env variable names/types/length buckets (no values)
   check     Validate .env against .env.example and scan example files for leaked secrets
   diff      Compare two env files safely (key drift, hash mismatch, type mismatch)
@@ -62,6 +68,7 @@ Options:
       --ignore <keys>      Comma-separated keys to never mask
       --ignore-path <p>    Path/glob to ignore in 'scan' (repeatable)
       --staged             Scan only git-staged files ('scan' only)
+      --diff <ref>         Scan only files changed since <ref>, e.g. origin/main ('scan' only)
       --entropy            Enable opt-in high-entropy secret detection ('scan' / 'hook')
       --include-env        Include .env files when running 'scan'
       --placeholder-all    Replace all values (not just sensitive ones) in 'init'
@@ -83,6 +90,7 @@ Examples:
   envshroud run -- npm test
   envshroud scan . --format sarif > envshroud.sarif
   envshroud scan --staged
+  envshroud scan --diff origin/main
   envshroud hook install
   envshroud mcp
   envshroud diff .env.staging .env.production
@@ -114,6 +122,7 @@ function parseCliArgs(argv) {
     ignore: [],
     ignorePaths: [],
     staged: false,
+    diffRef: null,
     entropy: undefined,
     includeEnv: false,
     placeholderAll: false,
@@ -191,6 +200,10 @@ function parseCliArgs(argv) {
       opts.ignorePaths.push(arg.slice('--ignore-path='.length));
     } else if (arg === '--staged') {
       opts.staged = true;
+    } else if (arg === '--diff') {
+      opts.diffRef = takeValue(arg);
+    } else if (arg.startsWith('--diff=')) {
+      opts.diffRef = arg.slice('--diff='.length);
     } else if (arg === '--entropy') {
       opts.entropy = true;
     } else if (arg === '--include-env') {
@@ -510,9 +523,12 @@ async function main() {
 
   if (command === 'scan') {
     let targets = rest.length > 0 ? rest : ['.'];
-    if (opts.staged) {
-      const staged = getStagedFiles({ cwd: process.cwd() });
-      if (staged.length === 0) {
+    if (opts.staged && opts.diffRef !== null) {
+      throw new Error('Use either --staged or --diff, not both.');
+    }
+    if (opts.staged || opts.diffRef !== null) {
+      const files = opts.staged ? getStagedFiles() : getChangedFiles(opts.diffRef);
+      if (files.length === 0) {
         const emptyReport = {
           ok: true,
           filesScanned: 0,
@@ -528,11 +544,15 @@ async function main() {
         } else if (opts.format === 'github') {
           // No annotations to emit
         } else {
-          process.stdout.write('PASS: No staged files to scan.\n');
+          process.stdout.write(
+            opts.staged
+              ? 'PASS: No staged files to scan.\n'
+              : `PASS: No files changed since ${opts.diffRef} to scan.\n`,
+          );
         }
         return;
       }
-      targets = staged;
+      targets = files;
     }
 
     const report = scanPaths(targets, {

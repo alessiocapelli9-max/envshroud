@@ -21,5 +21,11 @@ export {
 } from './sarif.js';
 export { loadConfig, compileCustomPatterns } from './config.js';
 export { MCP_TOOLS, callMcpTool, handleMcpMessage, startMcpServer } from './mcp.js';
-export { getHookStatus, installHook, uninstallHook, getStagedFiles } from './hooks.js';
+export {
+  getHookStatus,
+  installHook,
+  uninstallHook,
+  getStagedFiles,
+  getChangedFiles,
+} from './hooks.js';
 export { runWithRedaction } from './runner.js';

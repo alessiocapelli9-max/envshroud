@@ -292,6 +292,7 @@ export function uninstallHook(options?: { cwd?: string }): {
   hookPath: string | null;
 };
 export function getStagedFiles(options?: { cwd?: string }): string[];
+export function getChangedFiles(baseRef: string, options?: { cwd?: string }): string[];
 export function runWithRedaction(
   command: string,
   args?: string[],

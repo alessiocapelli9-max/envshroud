@@ -151,3 +151,37 @@ export function getStagedFiles(options = {}) {
     .map((line) => line.trim())
     .filter(Boolean);
 }
+
+/**
+ * Return files added, copied, modified, or renamed on HEAD since it diverged
+ * from `baseRef` (`git diff <baseRef>...HEAD`), relative to `cwd`. Changes
+ * outside `cwd` are left out.
+ *
+ * @param {string} baseRef
+ * @param {{ cwd?: string }} [options]
+ * @returns {string[]}
+ */
+export function getChangedFiles(baseRef, options = {}) {
+  const cwd = options.cwd ?? process.cwd();
+  // git reads "...HEAD" as an empty diff and a leading "-" as an option, so
+  // either one could pass without scanning anything.
+  if (!baseRef?.trim() || baseRef.startsWith('-')) {
+    throw new Error(`Invalid base ref "${baseRef ?? ''}". Expected a branch, tag, or commit.`);
+  }
+
+  const git = (...args) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  let output;
+  try {
+    // Outside a repository `git diff` only prints its usage text; this names the problem.
+    git('rev-parse', '--show-toplevel');
+    output = git(
+      'diff', '--name-only', '--diff-filter=ACMR', '--relative', '-z', `${baseRef}...HEAD`, '--',
+    );
+  } catch (err) {
+    throw new Error(
+      `Failed to list files changed since "${baseRef}": ${err.stderr?.trim() || err.message}`,
+    );
+  }
+  return output.split('\0').filter(Boolean);
+}
