@@ -29,7 +29,7 @@ Or in `.mcp.json` at the root of your project:
 
 ## Claude Desktop
 
-Add to your `claude_desktop_config.json`:
+Add to `claude_desktop_config.json`:
 
 ```json
 {
@@ -86,6 +86,41 @@ Add under `mcpServers` in Cline's MCP settings JSON:
   }
 }
 ```
+
+## Zed
+
+Add under `context_servers` in Zed's `settings.json`:
+
+```json
+{
+  "context_servers": {
+    "envshroud": {
+      "command": "npx",
+      "args": ["-y", "envshroud", "mcp"]
+    }
+  }
+}
+```
+
+> **Note:** File-based tools are confined to the server's `cwd` by default—paths escaping the project root are rejected (`Access denied`) to prevent path traversal (see [Security model](#security-model)).
+
+## VS Code Copilot
+
+Create `.vscode/mcp.json` in your project root:
+
+```json
+{
+  "servers": {
+    "envshroud": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "envshroud", "mcp"]
+    }
+  }
+}
+```
+
+> **Note:** File-based tools are confined to the server's `cwd` by default—paths escaping the project root are rejected (`Access denied`) to prevent path traversal (see [Security model](#security-model)).
 
 ## Exposed tools
 
