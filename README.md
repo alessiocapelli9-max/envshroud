@@ -3,87 +3,72 @@
 [![CI](https://github.com/alessiocapelli9-max/envshroud/actions/workflows/ci.yml/badge.svg)](https://github.com/alessiocapelli9-max/envshroud/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#)
+[![Node >= 20](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](https://nodejs.org)
 
-Zero-dependency CLI, **stdio MCP server**, **reusable GitHub Action**, and streaming library to run commands, scrub logs, scan repositories for leaked credentials, manage pre-commit hooks, diff env files, and audit configs **without exposing secrets** to terminals, CI artifacts, or AI coding agent context windows.
+**Stop AI coding agents, terminal logs, and CI artifacts from leaking your `.env` secrets.**
 
-- **Zero dependencies** — pure Node.js ESM (`>= 20`)
-- **Built-in MCP server (`envshroud mcp`)** — let Claude Code, Claude Desktop, Cursor, or Cline safely inspect `.env` schemas, diff env files, scan repos, and redact logs without ever reading raw `.env` values (with path-traversal protection enabled by default)
-- **Git pre-commit hook (`envshroud hook install`)** — blocks commits with leaked secrets using `envshroud scan --staged` while preserving existing hooks
-- **Reusable GitHub Action (`action.yml`)** — drop into any repo's workflow with optional SARIF 2.1.0 Code Scanning output
-- **26 built-in credential patterns** — Anthropic, OpenAI, Stripe, GitHub, GitLab, AWS, Slack, Google, SendGrid, npm, PyPI, Hugging Face, Replicate, Resend, Linear, Supabase, PlanetScale, DigitalOcean, Doppler, Databricks, JWT, PEM private keys, `Authorization: Bearer`/`Basic` headers, and URI credentials
-- **Chunk-boundary-safe streaming redaction** — catches secrets even when split across arbitrary chunks or encoded as URL-encoded, Base64, or JSON-escaped strings
-- **TypeScript declarations included**
+`envshroud` is a **zero-dependency** Node.js CLI, **stdio MCP server**, **reusable GitHub Action**, and streaming redaction library (`~31 kB`, pure ESM).
 
-## Quickstart
+<p align="center">
+  <img src="./docs/assets/demo.svg" alt="envshroud terminal demo showing live secret redaction, safe .env schema manifest, and repo scan" width="820" />
+</p>
+
+## Why?
+
+| Without `envshroud` | With `envshroud` |
+| --- | --- |
+| AI agent reads `.env` to check variable names → plaintext secrets enter context & logs | `envshroud schema .env` / `envshroud mcp` exposes keys, types, and length buckets — **zero values** |
+| Child process prints a DB password, Base64 token, or `Bearer` header in a crash log | `envshroud run -- <cmd>` scrubs stdout/stderr **in real time** across stream chunk boundaries |
+| Developer accidentally commits an API key or forgets to update `.env.example` | `envshroud hook install`, `envshroud scan`, and `envshroud check` catch leaks before push/merge |
+
+## Instant Quickstart
+
+Try it right now with zero install (works directly from GitHub, or via `npx envshroud` once published to npm):
 
 ```bash
 # Run any command with .env injected and live stdout/stderr redaction
-envshroud run -- npm test
+npx github:alessiocapelli9-max/envshroud run -- npm test
 
-# Inject only allowed keys (all .env secrets stay redacted in output)
-envshroud run -e .env -e .env.local --allow DATABASE_URL,API_KEY -- node server.js
+# Inspect a safe .env manifest (zero secret values or comments ever printed)
+npx github:alessiocapelli9-max/envshroud schema .env
 
-# Scrub piped output from any tool
-my-tool 2>&1 | envshroud redact --mode hash
+# Scan a repository for leaked credentials (text, json, sarif, or inline github annotations)
+npx github:alessiocapelli9-max/envshroud scan .
 
-# Scan a repository (or only staged files) for leaked secrets
-envshroud scan .
-envshroud scan --staged
-envshroud scan . --entropy --format sarif > envshroud.sarif
-
-# Install a zero-dependency git pre-commit hook
-envshroud hook install
-envshroud hook status
-
-# Start the secret-safe stdio MCP server for AI coding agents
-envshroud mcp
-
-# Inspect a safe .env manifest (no secret values or comments ever printed)
-envshroud schema .env
-envshroud schema .env --json
-
-# Compare staging vs production without exposing values (SHA-256 hash comparison)
-envshroud diff .env.staging .env.production
-
-# Generate a safe .env.example from an existing .env
-envshroud init .env --out .env.example
-
-# Validate .env against .env.example in CI
-envshroud check .env --example .env.example --strict
-envshroud check .env --example .env.example --format sarif
-
-# Check repository env hygiene (.gitignore, .env.example drift, config)
-envshroud doctor
+# Install a zero-dependency git pre-commit hook (preserves existing hooks)
+npx github:alessiocapelli9-max/envshroud hook install
 ```
 
-## Use as an MCP Server (Claude Code / Claude Desktop / Cursor / Windsurf / Cline)
+## Key Features
 
-Give your coding agent safe visibility into your project's `.env` structure and secret scans **without letting it read plaintext secrets**. See [docs/mcp.md](./docs/mcp.md) for full setup snippets for Claude Code, Claude Desktop, Cursor, Windsurf, and Cline.
+- **Zero runtime dependencies** — pure Node.js ESM (`>= 20`), tested on **Ubuntu, Windows, and macOS**
+- **Built-in stdio MCP server (`envshroud mcp`)** — 6 secret-safe tools for **Claude Code, Claude Desktop, Cursor, Windsurf, and Cline** with default project-root path-traversal protection ([setup guide](./docs/mcp.md))
+- **Chunk-boundary-safe streaming redaction** — catches exact values, URL-encoded, JSON-escaped, Base64, URI passwords, and multiline PEM keys even when split across arbitrary stream chunks
+- **26 built-in credential patterns** — Anthropic, OpenAI, Stripe, GitHub, GitLab, AWS, Slack, Google, SendGrid, npm, PyPI, Hugging Face, Replicate, Resend, Linear, Supabase, PlanetScale, DigitalOcean, Doppler, Databricks, JWT, PEM private keys, `Authorization: Bearer`/`Basic` headers, and URI credentials — plus opt-in Shannon entropy detection (`--entropy`)
+- **CI-native output** — `text`, `json`, **SARIF 2.1.0** (GitHub Code Scanning), and **`github`** inline PR annotations
+- **Reusable GitHub Action (`action.yml`)** — drop into any workflow in 5 lines
+- **TypeScript declarations included** (`types/index.d.ts`)
+
+## Use as an MCP Server
+
+See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, Claude Desktop, Cursor, Windsurf, and Cline**.
 
 ```json
 {
   "mcpServers": {
     "envshroud": {
-      "command": "envshroud",
-      "args": ["mcp"]
+      "command": "npx",
+      "args": ["-y", "github:alessiocapelli9-max/envshroud", "mcp"]
     }
   }
 }
 ```
 
-Exposed MCP tools (all restricted to the project root by default unless `--allow-outside-cwd` is passed):
-- `envshroud_schema` — inspect keys, inferred types, sensitivity flags, and coarse length buckets
-- `envshroud_check` — validate `.env` against `.env.example` and detect real secrets in example files
-- `envshroud_diff` — compare two env files by key presence, type, and SHA-256 fingerprint
-- `envshroud_scan` — scan files/directories and return redacted hashed previews only
-- `envshroud_redact` — scrub log snippets against `.env` and built-in credential patterns
-- `envshroud_doctor` — check `.gitignore`, `.env.example` drift, and config presence
-
 ## Use as a GitHub Action
 
 ```yaml
-- uses: actions/checkout@v5
-- uses: alessiocapelli9-max/envshroud@v0.3.0
+- uses: actions/checkout@v7
+- uses: alessiocapelli9-max/envshroud@v0.4.1
   with:
     path: '.'
     format: 'sarif'
@@ -94,13 +79,20 @@ Exposed MCP tools (all restricted to the project root by default unless `--allow
     sarif_file: envshroud.sarif
 ```
 
-## Redaction modes
+## All Commands
 
-| Mode | Output example | Use case |
-| --- | --- | --- |
-| `label` (default) | `[REDACTED:API_KEY]` | Debug which variable leaked without exposing its value |
-| `mask` | `[REDACTED]` | Uniform scrubbing |
-| `hash` | `[REDACTED:API_KEY#a1b2c3d4]` | Correlate repeated occurrences of the same secret safely |
+| Command | Description |
+| --- | --- |
+| `envshroud run [opts] -- <cmd>` | Inject `.env` (with optional `--allow`) and redact stdout/stderr live |
+| `envshroud redact [opts]` | Stream-scrub piped stdin to stdout (`label`, `mask`, or `hash` mode) |
+| `envshroud scan [path...]` | Recursively scan files (or `--staged`) for leaked credentials |
+| `envshroud schema [file]` | Print a safe `.env` manifest (names, inferred types, sensitivity, length buckets) |
+| `envshroud check [file]` | Validate `.env` vs `.env.example` and catch real secrets in example files |
+| `envshroud diff <a> <b>` | Compare two env files safely via SHA-256 fingerprint & type mismatches |
+| `envshroud init [sourceEnv]` | Generate a safe `.env.example` template with typed placeholders |
+| `envshroud doctor` | Check `.gitignore` coverage, `.env.example` drift, and config presence |
+| `envshroud hook <install\|uninstall\|status>` | Manage a lightweight git pre-commit secret-scan hook |
+| `envshroud mcp` | Start the secret-safe stdio MCP server for AI coding agents |
 
 ## Configuration (`.envshroudrc.json`)
 
@@ -116,20 +108,7 @@ Exposed MCP tools (all restricted to the project root by default unless `--allow
 }
 ```
 
-## Ignoring intentional test fixtures in `scan`
-
-Add an inline comment on the same line:
-
-```js
-const sample = "ghp_..."; // envshroud-ignore
-```
-
-Or add paths/globs to `.envshroudignore`:
-
-```text
-fixtures/
-*.snap
-```
+Add `// envshroud-ignore` on intentional synthetic test fixtures, or list paths/globs in `.envshroudignore`.
 
 ## Programmatic API
 
@@ -147,6 +126,8 @@ import {
   runDoctor,
   scanToSarif,
   checkToSarif,
+  scanToGithubAnnotations,
+  checkToGithubAnnotations,
   loadConfig,
   MCP_TOOLS,
   callMcpTool,
@@ -160,11 +141,9 @@ import {
 } from 'envshroud';
 ```
 
-## Try the interactive demo
+## Contributing
 
-```bash
-node examples/demo.js
-```
+Contributions are welcome! Check the **[good first issues](https://github.com/alessiocapelli9-max/envshroud/labels/good%20first%20issue)** and [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Threat model & limitations
 

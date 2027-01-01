@@ -2,6 +2,14 @@
 
 All notable changes to `envshroud` are documented here.
 
+## 0.4.1 — 2026-12-31
+
+### Added
+- Animated terminal demo SVG (`docs/assets/demo.svg`) embedded in `README.md`
+- Launch-ready README rewrite highlighting the problem/solution matrix and instant GitHub/npm usage
+- Ready-to-paste Show HN / Reddit / awesome-list launch kit (`docs/LAUNCH_KIT.md`)
+- 10 new well-scoped `good first issue` roadmap tickets for contributors
+
 ## 0.4.0 — 2026-12-31
 
 ### Added

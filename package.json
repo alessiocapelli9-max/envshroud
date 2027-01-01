@@ -1,6 +1,6 @@
 {
   "name": "envshroud",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Zero-dependency CLI, MCP server, GitHub Action, and streaming library to run commands, scrub logs, scan repos for leaked credentials (SARIF 2.1.0), and audit .env files without exposing secrets to terminals or AI agents.",
   "type": "module",
   "bin": {

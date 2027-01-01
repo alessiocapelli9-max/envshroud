@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" role="img" aria-label="envshroud terminal demo showing live secret redaction, safe .env schema manifest, and repository scan">
+  <style>
+    .bg { fill: #0d1117; }
+    .bar { fill: #161b22; }
+    .border { fill: none; stroke: #30363d; stroke-width: 1; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 13.5px; }
+    .title { fill: #8b949e; font-size: 12px; }
+    .prompt { fill: #58a6ff; font-weight: 600; }
+    .cmd { fill: #f0f6fc; font-weight: 500; }
+    .out { fill: #c9d1d9; }
+    .dim { fill: #6e7681; }
+    .red { fill: #ff7b72; font-weight: 600; }
+    .green { fill: #3fb950; font-weight: 600; }
+    .yellow { fill: #d29922; }
+    .cyan { fill: #79c0ff; }
+    .line { opacity: 0; animation: appear 0.35s ease forwards; }
+    .l1 { animation-delay: 0.2s; }
+    .l2 { animation-delay: 0.9s; }
+    .l3 { animation-delay: 1.3s; }
+    .l4 { animation-delay: 1.7s; }
+    .l5 { animation-delay: 2.6s; }
+    .l6 { animation-delay: 3.1s; }
+    .l7 { animation-delay: 3.3s; }
+    .l8 { animation-delay: 3.5s; }
+    .l9 { animation-delay: 3.7s; }
+    .l10 { animation-delay: 3.9s; }
+    .l11 { animation-delay: 4.1s; }
+    .l12 { animation-delay: 5.0s; }
+    .l13 { animation-delay: 5.5s; }
+    .l14 { animation-delay: 5.9s; }
+    .cursor { fill: #58a6ff; animation: blink 1.1s step-end infinite; }
+    @keyframes appear { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .line { opacity: 1; animation: none; } .cursor { animation: none; } }
+  </style>
+
+  <!-- Window -->
+  <rect x="0.5" y="0.5" width="819" height="419" rx="10" class="bg" />
+  <path d="M0.5 10.5 Q0.5 0.5 10.5 0.5 L809.5 0.5 Q819.5 0.5 819.5 10.5 L819.5 36 L0.5 36 Z" class="bar" />
+  <rect x="0.5" y="0.5" width="819" height="419" rx="10" class="border" />
+  <line x1="0" y1="36" x2="820" y2="36" stroke="#30363d" stroke-width="1" />
+
+  <!-- Window dots -->
+  <circle cx="20" cy="18" r="6" fill="#ff5f56" />
+  <circle cx="40" cy="18" r="6" fill="#ffbd2e" />
+  <circle cx="60" cy="18" r="6" fill="#27c93f" />
+  <text x="410" y="22" text-anchor="middle" class="mono title">envshroud — zero-dependency secret guard for terminals &amp; AI agents</text>
+
+  <!-- Command 1: run -->
+  <text x="24" y="68" class="mono line l1"><tspan class="prompt">$</tspan> <tspan class="cmd">envshroud run --mode hash -- node app.js</tspan></text>
+  <text x="24" y="92" class="mono line l2"><tspan class="out">Connecting with password </tspan><tspan class="red">[REDACTED:DATABASE_URL#46d574e5]</tspan></text>
+  <text x="24" y="114" class="mono line l3"><tspan class="out">Header: Authorization: Bearer </tspan><tspan class="red">[REDACTED:AUTH_HEADER#41167b83]</tspan></text>
+  <text x="24" y="136" class="mono line l4"><tspan class="out">Base64 leak: </tspan><tspan class="red">[REDACTED:API_KEY#86f8db79]</tspan></text>
+
+  <!-- Command 2: schema -->
+  <text x="24" y="176" class="mono line l5"><tspan class="prompt">$</tspan> <tspan class="cmd">envshroud schema .env</tspan></text>
+  <text x="24" y="198" class="mono line l6"><tspan class="dim">Variables: 4 (2 sensitive, 0 empty)  —  zero raw values exposed</tspan></text>
+  <text x="24" y="220" class="mono line l7"><tspan class="cyan">KEY           TYPE    LENGTH  FLAGS</tspan></text>
+  <text x="24" y="242" class="mono line l8"><tspan class="out">PORT          port    1-7     -</tspan></text>
+  <text x="24" y="264" class="mono line l9"><tspan class="out">NODE_ENV      string  8-15    -</tspan></text>
+  <text x="24" y="286" class="mono line l10"><tspan class="out">DATABASE_URL  url     32-63   </tspan><tspan class="yellow">sensitive, pattern:URL_CREDENTIAL</tspan></text>
+  <text x="24" y="308" class="mono line l11"><tspan class="out">API_KEY       string  16-31   </tspan><tspan class="yellow">sensitive</tspan></text>
+
+  <!-- Command 3: scan -->
+  <text x="24" y="346" class="mono line l12"><tspan class="prompt">$</tspan> <tspan class="cmd">envshroud scan . --staged</tspan></text>
+  <text x="24" y="370" class="mono line l13"><tspan class="green">PASS:</tspan><tspan class="out"> Scanned 42 file(s) (0 skipped) — 0 error(s), 0 warning(s).</tspan></text>
+  <g class="line l14">
+    <text x="24" y="396" class="mono"><tspan class="prompt">$</tspan> <tspan class="dim">envshroud mcp</tspan>  <tspan class="dim"># Ready for Claude Code, Cursor, Windsurf, Cline</tspan></text>
+    <rect x="498" y="383" width="8" height="16" class="cursor" />
+  </g>
+</svg>
