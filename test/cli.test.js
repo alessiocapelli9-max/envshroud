@@ -95,6 +95,26 @@ describe('CLI', () => {
     }
   });
 
+  it('lets strict checks pass for a blank optional key with --no-empty-check', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'envshroud-empty-'));
+    try {
+      writeFileSync(join(dir, '.env'), 'OPTIONAL_LABEL=\n');
+      writeFileSync(join(dir, '.env.example'), 'OPTIONAL_LABEL=demo\n');
+      const args = ['check', '--strict', '--json'];
+      const baseline = spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8' });
+      assert.equal(baseline.status, 1, baseline.stderr);
+      assert.deepEqual(JSON.parse(baseline.stdout).issues.map((issue) => issue.code), ['EMPTY_VALUE']);
+
+      const report = JSON.parse(runCli([...args, '--no-empty-check'], { cwd: dir }));
+      assert.equal(report.strict, true);
+      assert.equal(report.ok, true);
+      assert.equal(report.warningCount, 0);
+      assert.deepEqual(report.issues, []);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('returns non-zero exit code when check detects missing keys', () => {
     const dir = mkdtempSync(join(tmpdir(), 'envshroud-check-'));
     try {

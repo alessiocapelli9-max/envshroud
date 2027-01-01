@@ -73,6 +73,7 @@ Options:
       --min-length <n>     Minimum secret length to redact (default: 4)
       --shell              Run command via the system shell ('run' only)
       --strict             Fail 'check' on warnings as well as errors
+      --no-empty-check     Suppress EMPTY_VALUE warnings for blank .env values ('check' only)
       --exit-zero          Always exit 0 from 'scan' (advisory CI mode)
       --json               Shorthand for --format json
   -h, --help               Show this help message
@@ -124,6 +125,7 @@ function parseCliArgs(argv) {
     minLength: undefined,
     shell: false,
     strict: undefined,
+    emptyCheck: true,
     exitZero: false,
     help: false,
     version: false,
@@ -221,6 +223,8 @@ function parseCliArgs(argv) {
       opts.shell = true;
     } else if (arg === '--strict') {
       opts.strict = true;
+    } else if (arg === '--no-empty-check') {
+      opts.emptyCheck = false;
     } else if (arg === '--exit-zero') {
       opts.exitZero = true;
     } else if (arg.startsWith('-')) {
@@ -578,6 +582,7 @@ async function main() {
       envParsed,
       exampleParsed,
       strict: opts.strict,
+      emptyCheck: opts.emptyCheck,
       maskKeys: opts.mask,
       ignoreKeys: opts.ignore,
     });
