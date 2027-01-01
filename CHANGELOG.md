@@ -2,6 +2,15 @@
 
 All notable changes to `envshroud` are documented here.
 
+## 0.5.1 — 2026-12-31
+
+### Added
+- **`envshroud scan --diff <ref>`** and **`getChangedFiles(baseRef, options)`** API with `-z` + `--relative` (handling Unicode paths & subdirectory scans), empty-ref check, and leading-`-` option-injection guard — thank you `@uniplanck` (#21)!
+- **GitHub Action `diff` input** in `action.yml` for PR-diff scanning in CI (plus `github` format documented in input description)
+
+### Security
+- Hardened `action.yml` to pass all action inputs via `env:` and bash arrays instead of interpolating `${{ inputs.* }}` directly into shell commands
+
 ## 0.5.0 — 2026-12-31
 
 ### Added

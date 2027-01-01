@@ -5,7 +5,7 @@
 - Repository: https://github.com/alessiocapelli9-max/envshroud
 - License: MIT
 - Runtime: Node.js >= 20 (zero runtime or dev dependencies, pure ESM, TypeScript declarations included)
-- Current version: `0.5.0`
+- Current version: `0.5.1`
 
 ## When to use envshroud
 

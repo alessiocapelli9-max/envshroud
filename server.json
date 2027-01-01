@@ -3,7 +3,7 @@
   "name": "io.github.alessiocapelli9-max/envshroud",
   "title": "envshroud",
   "description": "Zero-dependency MCP server to inspect .env schemas, diff env files, audit drift, scan for leaked secrets, and redact logs without exposing raw secret values.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "repository": {
     "url": "https://github.com/alessiocapelli9-max/envshroud",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "envshroud",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "transport": {
         "type": "stdio"
       },

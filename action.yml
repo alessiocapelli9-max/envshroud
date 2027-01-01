@@ -9,12 +9,16 @@ inputs:
     description: Path(s) to scan (space-separated). Defaults to repository root.
     required: false
     default: '.'
+  diff:
+    description: Optional base git ref to scan only changed files (e.g. origin/main). Requires fetch-depth 0 on actions/checkout.
+    required: false
+    default: ''
   entropy:
     description: Enable opt-in Shannon entropy secret detection ('true' or 'false').
     required: false
     default: 'false'
   format:
-    description: Output format ('text', 'json', or 'sarif').
+    description: Output format ('text', 'json', 'sarif', or 'github').
     required: false
     default: 'text'
   sarif-file:
@@ -31,16 +35,32 @@ runs:
   steps:
     - name: Run envshroud scan
       shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_DIFF: ${{ inputs.diff }}
+        INPUT_ENTROPY: ${{ inputs.entropy }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_EXIT_ZERO: ${{ inputs.exit-zero }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
-        ARGS="scan ${{ inputs.path }} --format ${{ inputs.format }}"
-        if [ "${{ inputs.entropy }}" = "true" ]; then
-          ARGS="$ARGS --entropy"
-        fi
-        if [ "${{ inputs.exit-zero }}" = "true" ]; then
-          ARGS="$ARGS --exit-zero"
-        fi
-        if [ -n "${{ inputs.sarif-file }}" ]; then
-          node "${{ github.action_path }}/src/cli.js" $ARGS > "${{ inputs.sarif-file }}"
+        ARGS=(scan)
+        if [ -n "$INPUT_DIFF" ]; then
+          ARGS+=(--diff "$INPUT_DIFF")
         else
-          node "${{ github.action_path }}/src/cli.js" $ARGS
+          # shellcheck disable=SC2206
+          PATH_PARTS=($INPUT_PATH)
+          ARGS+=("${PATH_PARTS[@]}")
+        fi
+        ARGS+=(--format "$INPUT_FORMAT")
+        if [ "$INPUT_ENTROPY" = "true" ]; then
+          ARGS+=(--entropy)
+        fi
+        if [ "$INPUT_EXIT_ZERO" = "true" ]; then
+          ARGS+=(--exit-zero)
+        fi
+        if [ -n "$INPUT_SARIF_FILE" ]; then
+          node "$ACTION_PATH/src/cli.js" "${ARGS[@]}" > "$INPUT_SARIF_FILE"
+        else
+          node "$ACTION_PATH/src/cli.js" "${ARGS[@]}"
         fi
