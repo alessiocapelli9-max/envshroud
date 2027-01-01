@@ -49,6 +49,10 @@ export const MCP_TOOLS = [
           type: 'boolean',
           description: 'Treat warnings as failures.',
         },
+        emptyCheck: {
+          type: 'boolean',
+          description: 'Report EMPTY_VALUE warnings for blank .env values (default: true).',
+        },
       },
       additionalProperties: false,
     },
@@ -165,6 +169,7 @@ export function callMcpTool(name, args = {}, options = {}) {
         envParsed,
         exampleParsed,
         strict: args.strict ?? config.strict ?? false,
+        emptyCheck: args.emptyCheck ?? true,
         maskKeys: config.maskKeys,
         ignoreKeys: config.ignoreKeys,
       });
@@ -194,6 +199,7 @@ export function callMcpTool(name, args = {}, options = {}) {
         cwd,
         ignorePaths: config.ignorePaths,
         entropy: args.entropy ?? config.entropy ?? false,
+        customPatterns: config.customPatterns,
       });
     }
 
@@ -208,6 +214,7 @@ export function callMcpTool(name, args = {}, options = {}) {
         minLength: config.minLength ?? 4,
         patterns: config.patterns ?? true,
         variants: config.variants ?? true,
+        customPatterns: config.customPatterns,
         maskKeys: config.maskKeys,
         ignoreKeys: config.ignoreKeys,
       });

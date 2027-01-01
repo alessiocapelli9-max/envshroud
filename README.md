@@ -42,7 +42,7 @@ npx github:alessiocapelli9-max/envshroud hook install
 ## Key Features
 
 - **Zero runtime dependencies** — pure Node.js ESM (`>= 20`), tested on **Ubuntu, Windows, and macOS**
-- **Built-in stdio MCP server (`envshroud mcp`)** — 6 secret-safe tools for **Claude Code, Claude Desktop, Cursor, Windsurf, and Cline** with default project-root path-traversal protection ([setup guide](./docs/mcp.md))
+- **Built-in stdio MCP server (`envshroud mcp`)** — 6 secret-safe tools for **Claude Code, Claude Desktop, Cursor, Windsurf, and Cline** with default project-root path-traversal protection ([setup guide](./docs/mcp.md), [`server.json`](./server.json), [`llms.txt`](./llms.txt))
 - **Chunk-boundary-safe streaming redaction** — catches exact values, URL-encoded, JSON-escaped, Base64, URI passwords, and multiline PEM keys even when split across arbitrary stream chunks
 - **26 built-in credential patterns** — Anthropic, OpenAI, Stripe, GitHub, GitLab, AWS, Slack, Google, SendGrid, npm, PyPI, Hugging Face, Replicate, Resend, Linear, Supabase, PlanetScale, DigitalOcean, Doppler, Databricks, JWT, PEM private keys, `Authorization: Bearer`/`Basic` headers, and URI credentials — plus opt-in Shannon entropy detection (`--entropy`)
 - **CI-native output** — `text`, `json`, **SARIF 2.1.0** (GitHub Code Scanning), and **`github`** inline PR annotations
@@ -68,7 +68,7 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: alessiocapelli9-max/envshroud@v0.4.1
+- uses: alessiocapelli9-max/envshroud@v0.5.0
   with:
     path: '.'
     format: 'sarif'
@@ -88,7 +88,7 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 | `envshroud scan [path...]` | Recursively scan files (or `--staged`) for leaked credentials |
 | `envshroud schema [file]` | Print a safe `.env` manifest (names, inferred types, sensitivity, length buckets) |
 | `envshroud check [file]` | Validate `.env` vs `.env.example` and catch real secrets in example files |
-| `envshroud diff <a> <b>` | Compare two env files safely via SHA-256 fingerprint & type mismatches |
+| `envshroud diff <a> <b>` | Compare two env files safely via SHA-256 fingerprint & type mismatches (`text`, `json`, or `markdown`) |
 | `envshroud init [sourceEnv]` | Generate a safe `.env.example` template with typed placeholders |
 | `envshroud doctor` | Check `.gitignore` coverage, `.env.example` drift, and config presence |
 | `envshroud hook <install\|uninstall\|status>` | Manage a lightweight git pre-commit secret-scan hook |
@@ -106,11 +106,18 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
   "strict": false,
   "maskKeys": ["INTERNAL_SIGNING_VALUE"],
   "ignoreKeys": ["PUBLIC_APP_ID"],
-  "ignorePaths": ["test/fixtures/"]
+  "ignorePaths": ["test/fixtures/"],
+  "customPatterns": [
+    {
+      "name": "ACME_TOKEN",
+      "regex": "\\bacme_[a-z0-9]{16,}\\b",
+      "prefix": "acme_"
+    }
+  ]
 }
 ```
 
-Add `// envshroud-ignore` on intentional synthetic test fixtures, or list paths/globs in `.envshroudignore`.
+`customPatterns` works across `scan`, `redact`, `run`, and `mcp` (including chunk-boundary holdback when `prefix` is specified). Add `// envshroud-ignore` on intentional synthetic test fixtures, or list paths/globs in `.envshroudignore`.
 
 ## Programmatic API
 
@@ -131,6 +138,7 @@ import {
   scanToGithubAnnotations,
   checkToGithubAnnotations,
   loadConfig,
+  compileCustomPatterns,
   MCP_TOOLS,
   callMcpTool,
   handleMcpMessage,

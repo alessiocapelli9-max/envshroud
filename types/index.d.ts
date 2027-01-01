@@ -61,11 +61,18 @@ export interface ClassifyOptions {
   ignoreKeys?: Iterable<string>;
 }
 
+export interface CustomPatternConfig {
+  name: string;
+  regex: string | RegExp;
+  prefix?: string;
+}
+
 export interface RedactorOptions extends ClassifyOptions {
   mode?: RedactionMode;
   minLength?: number;
   patterns?: boolean;
   variants?: boolean;
+  customPatterns?: CustomPatternConfig[];
 }
 
 export interface Redactor {
@@ -139,6 +146,7 @@ export interface ScanOptions {
   entropyThreshold?: number;
   includeEnvFiles?: boolean;
   maxFileBytes?: number;
+  customPatterns?: CustomPatternConfig[];
 }
 
 export interface ScanReport {
@@ -187,6 +195,7 @@ export interface EnvshroudConfig {
   maskKeys: string[];
   ignoreKeys: string[];
   ignorePaths: string[];
+  customPatterns: SecretPattern[];
 }
 
 export interface RunOptions extends RedactorOptions {
@@ -224,7 +233,12 @@ export function describeEnv(parsed: ParsedEnv, options?: ClassifyOptions): EnvMa
 export function checkEnv(options?: CheckEnvOptions): CheckEnvReport;
 export function scanText(
   content: string,
-  options?: { file?: string; entropy?: boolean; entropyThreshold?: number },
+  options?: {
+    file?: string;
+    entropy?: boolean;
+    entropyThreshold?: number;
+    customPatterns?: CustomPatternConfig[];
+  },
 ): ScanFinding[];
 export function scanPaths(targets?: string[], options?: ScanOptions): ScanReport;
 export function diffEnv(left: ParsedEnv, right: ParsedEnv, options?: ClassifyOptions): DiffReport;
@@ -238,6 +252,7 @@ export function checkToSarif(report: CheckEnvReport): Record<string, unknown>;
 export function scanToGithubAnnotations(report: ScanReport): string;
 export function checkToGithubAnnotations(report: CheckEnvReport): string;
 export function loadConfig(options?: { cwd?: string; configPath?: string | null }): EnvshroudConfig;
+export function compileCustomPatterns(rawList?: CustomPatternConfig[]): SecretPattern[];
 export interface McpToolDefinition {
   name: string;
   description: string;

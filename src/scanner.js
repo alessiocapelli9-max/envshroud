@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, resolve } from 'node:path';
 import { SECRET_PATTERNS, isHighEntropySecret } from './classify.js';
+import { compileCustomPatterns } from './config.js';
 
 const DEFAULT_SKIP_DIRS = new Set([
   '.git',
@@ -124,8 +125,10 @@ export function scanText(content, options = {}) {
 
   const findings = [];
   const seen = new Set();
+  const customPatterns = options.customPatterns ? compileCustomPatterns(options.customPatterns) : [];
+  const allPatterns = customPatterns.length > 0 ? [...SECRET_PATTERNS, ...customPatterns] : SECRET_PATTERNS;
 
-  for (const pattern of SECRET_PATTERNS) {
+  for (const pattern of allPatterns) {
     pattern.regex.lastIndex = 0;
     let match;
     while ((match = pattern.regex.exec(content)) !== null) {
@@ -281,6 +284,7 @@ export function scanPaths(targets = ['.'], options = {}) {
       file: rel,
       entropy: options.entropy,
       entropyThreshold: options.entropyThreshold,
+      customPatterns: options.customPatterns,
     });
     findings.push(...fileFindings);
   }

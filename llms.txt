@@ -1,0 +1,33 @@
+# envshroud
+
+> Zero-dependency Node.js CLI, stdio MCP server, reusable GitHub Action, and streaming redaction library that prevents `.env` secrets and API keys from leaking into terminals, CI logs, or AI coding agent context windows.
+
+- Repository: https://github.com/alessiocapelli9-max/envshroud
+- License: MIT
+- Runtime: Node.js >= 20 (zero runtime or dev dependencies, pure ESM, TypeScript declarations included)
+- Current version: `0.5.0`
+
+## When to use envshroud
+
+Use `envshroud` whenever an AI coding agent or CI pipeline needs to:
+- Inspect `.env` variable names, inferred types, sensitivity flags, and length buckets without ever reading raw secret values (`envshroud schema .env`, MCP tool `envshroud_schema`)
+- Audit `.env` against `.env.example` for missing, undocumented, duplicate, or blank keys and accidental real secrets (`envshroud check --strict [--no-empty-check]`, MCP tool `envshroud_check`)
+- Diff two `.env` files safely by SHA-256 fingerprint (`envshroud diff .env .env.prod [--format text|json|markdown]`, MCP tool `envshroud_diff`)
+- Scan a repository or staged files for leaked credentials (`envshroud scan . [--staged] [--entropy] [--format text|json|sarif|github]`, MCP tool `envshroud_scan`)
+- Scrub live command output or piped logs across chunk boundaries (`envshroud run -- <cmd>`, `envshroud redact`, MCP tool `envshroud_redact`)
+- Install a zero-dependency git pre-commit hook (`envshroud hook install`)
+
+## Quickstart
+
+```bash
+npx github:alessiocapelli9-max/envshroud run -- npm test
+npx github:alessiocapelli9-max/envshroud schema .env
+npx github:alessiocapelli9-max/envshroud scan .
+npx github:alessiocapelli9-max/envshroud mcp
+```
+
+## Documentation
+
+- [README.md](./README.md): Full CLI commands, configuration (`.envshroudrc.json` including `customPatterns`), GitHub Action usage
+- [docs/mcp.md](./docs/mcp.md): Setup snippets for Claude Code, Claude Desktop, Cursor, Windsurf, and Cline
+- [CHANGELOG.md](./CHANGELOG.md): Release history and contributor acknowledgements

@@ -373,6 +373,30 @@ function formatDiffText(report) {
   return lines.join('\n') + '\n';
 }
 
+function formatDiffMarkdown(report) {
+  if (!report.hasDrift) {
+    return `### Env Diff: \`${report.leftFile}\` vs \`${report.rightFile}\`\n\nNo drift detected (${report.identicalCount} identical variable(s)).\n`;
+  }
+  const lines = [
+    `### Env Diff: \`${report.leftFile}\` vs \`${report.rightFile}\``,
+    '',
+    '| Status | Key | Type | Sensitive |',
+    '| --- | --- | --- | --- |',
+  ];
+  for (const v of report.onlyInLeft) {
+    lines.push(`| Removed | \`${v.key}\` | \`${v.type}\` | ${v.sensitive ? 'yes' : 'no'} |`);
+  }
+  for (const v of report.onlyInRight) {
+    lines.push(`| Added | \`${v.key}\` | \`${v.type}\` | ${v.sensitive ? 'yes' : 'no'} |`);
+  }
+  for (const v of report.changed) {
+    const typeCol = v.leftType === v.rightType ? `\`${v.leftType}\`` : `\`${v.leftType}\` -> \`${v.rightType}\``;
+    lines.push(`| Changed | \`${v.key}\` | ${typeCol} | ${v.sensitive ? 'yes' : 'no'} |`);
+  }
+  lines.push('', `Identical: ${report.identicalCount} variable(s). Raw values are never shown.`);
+  return lines.join('\n') + '\n';
+}
+
 function formatDoctorText(report) {
   const lines = [];
   for (const c of report.checks) {
@@ -462,6 +486,7 @@ async function main() {
       variants: opts.variants,
       maskKeys: opts.mask,
       ignoreKeys: opts.ignore,
+      customPatterns: config.customPatterns,
     });
     process.exitCode = result.code;
     return;
@@ -477,6 +502,7 @@ async function main() {
       variants: opts.variants,
       maskKeys: opts.mask,
       ignoreKeys: opts.ignore,
+      customPatterns: config.customPatterns,
     });
     await pipeline(process.stdin, redactor.createStream(), process.stdout);
     return;
@@ -513,6 +539,7 @@ async function main() {
       ignorePaths: opts.ignorePaths,
       entropy: opts.entropy,
       includeEnvFiles: opts.includeEnv,
+      customPatterns: config.customPatterns,
     });
     if (opts.format === 'json') {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
@@ -617,10 +644,12 @@ async function main() {
     });
     if (opts.format === 'json') {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else if (opts.format === 'markdown' || opts.format === 'md') {
+      process.stdout.write(formatDiffMarkdown(report));
     } else if (opts.format === 'text') {
       process.stdout.write(formatDiffText(report));
     } else {
-      throw new Error(`Invalid format "${opts.format}" for diff. Expected text or json.`);
+      throw new Error(`Invalid format "${opts.format}" for diff. Expected text, json, or markdown.`);
     }
     process.exitCode = report.hasDrift ? 1 : 0;
     return;

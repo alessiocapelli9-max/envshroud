@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.alessiocapelli9-max/envshroud",
+  "title": "envshroud",
+  "description": "Zero-dependency MCP server to inspect .env schemas, diff env files, audit drift, scan for leaked secrets, and redact logs without exposing raw secret values.",
+  "version": "0.5.0",
+  "repository": {
+    "url": "https://github.com/alessiocapelli9-max/envshroud",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "envshroud",
+      "version": "0.5.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeHint": "npx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

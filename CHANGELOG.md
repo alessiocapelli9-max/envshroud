@@ -2,6 +2,16 @@
 
 All notable changes to `envshroud` are documented here.
 
+## 0.5.0 — 2026-12-31
+
+### Added
+- **Custom secret patterns (`customPatterns` in `.envshroudrc.json` and programmatic API)** via `compileCustomPatterns()`, with strict validation rejecting invalid names, bad regexes, and zero-length matches; supported in `scan`, `redact`, `run`, and `mcp` including chunk-boundary prefix holdback
+- **`envshroud diff --format markdown`** (or `md`) for PR- and incident-ready env drift tables with zero raw secret values
+- **MCP `emptyCheck` option on `envshroud_check`** exposing `--no-empty-check` to AI coding agents
+- **Docker `--env-file` compatibility test suite** and empty inline-comment parser fix (`KEY= # comment`) — thank you `@techkayacodes` (#19)!
+- **`--no-empty-check` flag on `envshroud check`** (`emptyCheck?: boolean` API option) — thank you `@Phoenix0531-sudo` (#20)!
+- **`server.json`** MCP Registry manifest and **`llms.txt`** concise AI-agent guide
+
 ## 0.4.1 — 2026-12-31
 
 ### Added

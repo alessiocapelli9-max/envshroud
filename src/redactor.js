@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Transform } from 'node:stream';
 import { SECRET_PATTERNS, extractUriPassword, isSensitiveKey } from './classify.js';
+import { compileCustomPatterns } from './config.js';
 
 const PATTERN_PREFIX_FRAGMENTS = [
   '-----BEGIN',
@@ -69,7 +70,7 @@ function isPrefixOfAny(suffix, targets) {
  * Check if `suffix` could be the start of a known secret pattern or URL credential
  * split across a stream chunk boundary.
  */
-function couldStartPattern(buffer) {
+function couldStartPattern(buffer, prefixFragments = PATTERN_PREFIX_FRAGMENTS) {
   if (!buffer) return false;
 
   // Check incomplete PEM block
@@ -96,7 +97,7 @@ function couldStartPattern(buffer) {
   const token = lineTail.slice(tokenStartInLine);
   if (!token) return -1;
 
-  for (const frag of PATTERN_PREFIX_FRAGMENTS) {
+  for (const frag of prefixFragments) {
     if (token.includes(frag)) {
       return (nlIdx === -1 ? 0 : nlIdx + 1) + tokenStartInLine;
     }
@@ -194,6 +195,11 @@ export function createRedactor(env = {}, options = {}) {
   const minLength = options.minLength ?? 4;
   const enablePatterns = options.patterns !== false;
   const enableVariants = options.variants !== false;
+  const customPatterns = options.customPatterns ? compileCustomPatterns(options.customPatterns) : [];
+  const allPatterns = customPatterns.length > 0 ? [...SECRET_PATTERNS, ...customPatterns] : SECRET_PATTERNS;
+  const customPrefixes = customPatterns.map((p) => p.prefix).filter(Boolean);
+  const prefixFragments =
+    customPrefixes.length > 0 ? [...PATTERN_PREFIX_FRAGMENTS, ...customPrefixes] : PATTERN_PREFIX_FRAGMENTS;
 
   if (mode !== 'label' && mode !== 'mask' && mode !== 'hash') {
     throw new Error(`Invalid redaction mode "${mode}". Expected "label", "mask", or "hash".`);
@@ -256,7 +262,7 @@ export function createRedactor(env = {}, options = {}) {
     }
 
     if (enablePatterns) {
-      const patternHold = couldStartPattern(text);
+      const patternHold = couldStartPattern(text, prefixFragments);
       if (patternHold !== -1 && patternHold < holdIdx) {
         holdIdx = patternHold;
       }
@@ -284,7 +290,7 @@ export function createRedactor(env = {}, options = {}) {
     }
 
     if (enablePatterns) {
-      for (const pattern of SECRET_PATTERNS) {
+      for (const pattern of allPatterns) {
         pattern.regex.lastIndex = 0;
         if (pattern.replace) {
           output = output.replace(pattern.regex, (full, prefix, secret, suffix = '') => {

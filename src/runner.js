@@ -63,6 +63,7 @@ export async function runWithRedaction(command, args = [], options = {}) {
     variants: options.variants,
     maskKeys: options.maskKeys,
     ignoreKeys: options.ignoreKeys,
+    customPatterns: options.customPatterns,
   });
 
   const child = spawn(command, args, {
