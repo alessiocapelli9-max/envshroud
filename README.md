@@ -104,6 +104,23 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 
 `check` reports an `EMPTY_VALUE` warning for each blank `.env` value by default. If your project intentionally leaves optional keys blank, use `envshroud check --strict --no-empty-check` to suppress those warnings. Strict mode still fails on all other warnings and errors. In the API, use `checkEnv({ envParsed, exampleParsed, strict: true, emptyCheck: false })`.
 
+## Exit codes
+
+Every command exits `0` on success. A usage error, an unknown command or option, a missing file, or an invalid `--format` prints `envshroud error: ...` to stderr and exits `1`, for every command. `--help`, `--version`, and running with no command exit `0`.
+
+| Command | Exit `0` | Non-zero |
+| --- | --- | --- |
+| `run` | The child command exits `0` | The child command's own exit code. A child killed by a signal, or one that cannot start, exits `1` |
+| `redact` | stdin is fully streamed to stdout | `1` on a stream or setup error |
+| `scan` | No error-level findings (warnings alone still pass), or no staged/changed files to scan | `1` when error-level findings exist. `--exit-zero` makes findings exit `0` instead, for advisory CI runs; usage errors still exit `1` |
+| `schema` | The manifest is printed | `1` when the env file is missing or the format is invalid |
+| `check` | No errors. Warnings alone still pass | `1` on errors. With `--strict`, warnings also exit `1` |
+| `diff` | The two files have no key, value, or type drift | `1` when drift exists, or on a missing file or invalid format |
+| `init` | The template is written | `1` when the source is missing, or the output exists without `--force` |
+| `doctor` | No failed checks (warnings alone still pass) | `1` when any check fails |
+| `hook` | `install`, `uninstall`, and `status` complete, including "not installed" status | `1` on an unknown hook subcommand or a filesystem error |
+| `mcp` | The server shuts down normally when its stdio transport closes | `1` on a startup error |
+
 ## Configuration (`.envshroudrc.json`)
 
 ```json
