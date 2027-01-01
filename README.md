@@ -68,9 +68,10 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: alessiocapelli9-max/envshroud@v0.5.0
+- uses: alessiocapelli9-max/envshroud@v0.5.1
   with:
     path: '.'
+    # diff: 'origin/main'  # uncomment with fetch-depth: 0 to scan PR diffs only
     format: 'sarif'
     sarif-file: 'envshroud.sarif'
     exit-zero: 'true'
