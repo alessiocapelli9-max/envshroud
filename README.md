@@ -94,6 +94,8 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 | `envshroud hook <install\|uninstall\|status>` | Manage a lightweight git pre-commit secret-scan hook |
 | `envshroud mcp` | Start the secret-safe stdio MCP server for AI coding agents |
 
+`check` reports an `EMPTY_VALUE` warning for each blank `.env` value by default. If your project intentionally leaves optional keys blank, use `envshroud check --strict --no-empty-check` to suppress those warnings. Strict mode still fails on all other warnings and errors. In the API, use `checkEnv({ envParsed, exampleParsed, strict: true, emptyCheck: false })`.
+
 ## Configuration (`.envshroudrc.json`)
 
 ```json

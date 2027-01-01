@@ -110,6 +110,8 @@ export interface CheckEnvOptions extends ClassifyOptions {
   envParsed?: ParsedEnv | null;
   exampleParsed?: ParsedEnv | null;
   strict?: boolean;
+  /** Report EMPTY_VALUE warnings for blank .env values. Defaults to true. */
+  emptyCheck?: boolean;
 }
 
 export interface CheckEnvReport {

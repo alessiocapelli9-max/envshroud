@@ -47,6 +47,26 @@ describe('audit', () => {
     );
   });
 
+  it('suppresses only EMPTY_VALUE when emptyCheck is false', () => {
+    const envParsed = parseEnv('OPTIONAL_LABEL=\n', { file: '.env' });
+    const options = { envParsed, strict: true };
+    const baseline = checkEnv(options);
+    assert.equal(baseline.ok, false);
+    assert.deepEqual(baseline.issues.map((issue) => issue.code), ['EMPTY_VALUE']);
+
+    const suppressed = checkEnv({ ...options, emptyCheck: false });
+    assert.equal(suppressed.ok, true);
+    assert.equal(suppressed.warningCount, 0);
+    assert.deepEqual(suppressed.issues, []);
+
+    const exampleParsed = parseEnv('REQUIRED_LABEL=demo\n', { file: '.env.example' });
+    const drift = checkEnv({ ...options, exampleParsed, emptyCheck: false });
+    assert.equal(drift.ok, false);
+    assert.equal(drift.warningCount, 1);
+    assert.equal(drift.errorCount, 1);
+    assert.deepEqual(drift.issues.map((issue) => issue.code).sort(), ['MISSING_KEY', 'UNDOCUMENTED_KEY']);
+  });
+
   it('passes cleanly when .env matches .env.example and fails in strict mode on warnings', () => {
     const envParsed = parseEnv('PORT=3000\nEXTRA=ok\n', { file: '.env' });
     const exampleParsed = parseEnv('PORT=3000\n', { file: '.env.example' });

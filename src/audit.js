@@ -75,12 +75,13 @@ function looksLikeRealExampleSecret(value) {
  *   envParsed?: ReturnType<import('./env-parser.js').parseEnv> | null,
  *   exampleParsed?: ReturnType<import('./env-parser.js').parseEnv> | null,
  *   strict?: boolean,
+ *   emptyCheck?: boolean,
  *   maskKeys?: Iterable<string>,
  *   ignoreKeys?: Iterable<string>,
  * }} options
  */
 export function checkEnv(options = {}) {
-  const { envParsed = null, exampleParsed = null, strict = false } = options;
+  const { envParsed = null, exampleParsed = null, strict = false, emptyCheck = true } = options;
   const issues = [];
 
   if (envParsed) {
@@ -105,7 +106,9 @@ export function checkEnv(options = {}) {
         message: `Duplicate key ${dup.key} (first defined on line ${dup.firstLine}).`,
       });
     }
+  }
 
+  if (envParsed && emptyCheck) {
     for (const [key, value] of Object.entries(envParsed.values)) {
       if (value.length === 0) {
         issues.push({
