@@ -57,4 +57,65 @@ describe('hooks', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+  it('installs into the main hooks folder from a worktree whose .git file is relative', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'envshroud-worktree-'));
+    try {
+      const mainGit = join(dir, 'main', '.git');
+      const worktreeGit = join(mainGit, 'worktrees', 'feature');
+      mkdirSync(worktreeGit, { recursive: true });
+      writeFileSync(join(worktreeGit, 'commondir'), '../..\n');
+      const wt = join(dir, 'feature');
+      mkdirSync(wt);
+      writeFileSync(join(wt, '.git'), 'gitdir: ../main/.git/worktrees/feature\n');
+
+      const installed = installHook({ cwd: wt });
+      assert.equal(installed.installed, true);
+      assert.equal(installed.hookPath, join(mainGit, 'hooks', 'pre-commit'));
+      assert.equal(getHookStatus({ cwd: wt }).installed, true);
+
+      const removed = uninstallHook({ cwd: wt });
+      assert.equal(removed.removed, true);
+      assert.equal(existsSync(join(mainGit, 'hooks', 'pre-commit')), false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('installs into the git directory that an absolute .git file names', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'envshroud-submodule-'));
+    try {
+      const moduleGit = join(dir, '.git', 'modules', 'lib');
+      mkdirSync(moduleGit, { recursive: true });
+      const sub = join(dir, 'lib');
+      mkdirSync(sub);
+      writeFileSync(join(sub, '.git'), `gitdir: ${moduleGit}\n`);
+
+      const installed = installHook({ cwd: sub });
+      assert.equal(installed.hookPath, join(moduleGit, 'hooks', 'pre-commit'));
+      assert.equal(getHookStatus({ cwd: sub }).installed, true);
+      assert.ok(readFileSync(installed.hookPath, 'utf8').includes('envshroud-hook:start'));
+
+      assert.equal(uninstallHook({ cwd: sub }).removed, true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('names a malformed .git file in a clear error', () => {
+    const cases = [
+      ['no gitdir line', 'not a gitdir\n', /Malformed \.git file/],
+      ['an empty path', 'gitdir:   \n', /Malformed \.git file/],
+      ['a path that is not a directory', 'gitdir: ../missing\n', /Malformed \.git file/],
+    ];
+    for (const [name, content, pattern] of cases) {
+      const dir = mkdtempSync(join(tmpdir(), 'envshroud-badgit-'));
+      try {
+        writeFileSync(join(dir, '.git'), content);
+        assert.throws(() => getHookStatus({ cwd: dir }), pattern, name);
+        assert.throws(() => installHook({ cwd: dir }), pattern, name);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
 });
