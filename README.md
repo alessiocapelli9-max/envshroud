@@ -91,8 +91,8 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 
 | Command | Description |
 | --- | --- |
-| `envshroud run [opts] -- <cmd>` | Inject `.env` (with optional `--allow`) and redact stdout/stderr live |
-| `envshroud redact [opts]` | Stream-scrub piped stdin to stdout (`label`, `mask`, or `hash` mode) |
+| `envshroud run [opts] -- <cmd>` | Inject `.env` (with optional `--allow`) and redact stdout/stderr live. Load flat JSON secret files (Vault, AWS Secrets Manager exports) with `--env-json <path>`: values must be strings, numbers or booleans; nested objects, arrays and `null` are rejected, and when only `--env-json` is given `.env` is not read |
+| `envshroud redact [opts]` | Stream-scrub piped stdin to stdout (`label`, `mask`, or `hash` mode); also accepts `-e` and `--env-json` |
 | `envshroud scan [path...]` | Recursively scan files (or `--staged` / `--diff <ref>`) for leaked credentials |
 | `envshroud schema [file]` | Print a safe `.env` manifest (names, inferred types, sensitivity, length buckets) |
 | `envshroud check [file]` | Validate `.env` vs `.env.example` and catch real secrets in example files |
@@ -133,6 +133,8 @@ See **[docs/mcp.md](./docs/mcp.md)** for copy-paste configs for **Claude Code, C
 import {
   parseEnv,
   loadEnvFile,
+  parseEnvJson,
+  loadEnvJsonFile,
   createRedactor,
   describeEnv,
   checkEnv,

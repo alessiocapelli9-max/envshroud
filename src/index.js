@@ -1,4 +1,4 @@
-export { parseEnv, loadEnvFile } from './env-parser.js';
+export { parseEnv, loadEnvFile, parseEnvJson, loadEnvJsonFile } from './env-parser.js';
 export {
   SECRET_PATTERNS,
   detectSecretPattern,

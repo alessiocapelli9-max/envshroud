@@ -232,3 +232,52 @@ export function loadEnvFile(filePath) {
   const content = readFileSync(filePath, 'utf8');
   return parseEnv(content, { file: filePath });
 }
+
+/**
+ * Parse a flat JSON object of secrets (for example a Vault or AWS Secrets
+ * Manager export) into a key/value map. Strings are kept as-is, numbers and
+ * booleans are converted to strings, and anything else (nested objects,
+ * arrays, null) is rejected. Error messages name keys but never include
+ * values, and parser errors from JSON.parse are replaced with a generic
+ * message because they can quote part of the input.
+ *
+ * @param {string} content
+ * @param {{ file?: string }} [options]
+ * @returns {{ values: Record<string, string> }}
+ */
+export function parseEnvJson(content, options = {}) {
+  const file = options.file ?? '<memory>';
+  const source = typeof content === 'string' ? content : String(content ?? '');
+  const text = source.charCodeAt(0) === 0xfeff ? source.slice(1) : source;
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`Invalid JSON in env file ${file}.`);
+  }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(`Env JSON file ${file} must contain a single JSON object of key/value pairs.`);
+  }
+
+  const values = Object.create(null);
+  for (const [key, value] of Object.entries(data)) {
+    if (!KEY_PATTERN.test(key)) {
+      throw new Error(`Env JSON file ${file} has an invalid variable name: ${JSON.stringify(key)}.`);
+    }
+    if (typeof value === 'string') {
+      values[key] = value;
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      values[key] = String(value);
+    } else {
+      const kind = value === null ? 'null' : Array.isArray(value) ? 'an array' : 'a nested object';
+      throw new Error(`Env JSON file ${file}: value of "${key}" is ${kind}; only flat string, number or boolean values are supported.`);
+    }
+  }
+  return { values };
+}
+
+export function loadEnvJsonFile(filePath) {
+  const content = readFileSync(filePath, 'utf8');
+  return parseEnvJson(content, { file: filePath });
+}

@@ -218,6 +218,8 @@ export const SECRET_PATTERNS: SecretPattern[];
 
 export function parseEnv(content: string, options?: { file?: string }): ParsedEnv;
 export function loadEnvFile(filePath: string): ParsedEnv;
+export function parseEnvJson(content: string, options?: { file?: string }): { values: Record<string, string> };
+export function loadEnvJsonFile(filePath: string): { values: Record<string, string> };
 export function detectSecretPattern(value: string): string | null;
 export function extractUriPassword(value: string): string | null;
 export function isSensitiveKey(key: string, value?: string, options?: ClassifyOptions): boolean;

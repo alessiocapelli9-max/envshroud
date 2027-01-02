@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { loadEnvFile } from './env-parser.js';
+import { loadEnvFile, loadEnvJsonFile } from './env-parser.js';
 import { createRedactor } from './redactor.js';
 import { checkEnv, describeEnv } from './audit.js';
 import { scanPaths } from './scanner.js';
@@ -58,6 +58,7 @@ Commands:
 
 Options:
   -e, --env-file <path>    Env file to load (repeatable; defaults to .env if present)
+      --env-json <path>    Flat JSON object of secrets to load (repeatable; e.g. a Vault export)
       --example <path>     Example file for 'check' (defaults to .env.example if present)
   -o, --out <path>         Output file path for 'init' (defaults to .env.example)
       --config <path>      Config file path (.envshroudrc.json / envshroud.config.json)
@@ -112,6 +113,7 @@ function parseCliArgs(argv) {
 
   const opts = {
     envFiles: [],
+    envJsonFiles: [],
     example: null,
     out: null,
     configPath: null,
@@ -160,6 +162,10 @@ function parseCliArgs(argv) {
       opts.envFiles.push(takeValue(arg));
     } else if (arg.startsWith('--env-file=')) {
       opts.envFiles.push(arg.slice('--env-file='.length));
+    } else if (arg === '--env-json') {
+      opts.envJsonFiles.push(takeValue(arg));
+    } else if (arg.startsWith('--env-json=')) {
+      opts.envJsonFiles.push(arg.slice('--env-json='.length));
     } else if (arg === '--example') {
       opts.example = takeValue(arg);
     } else if (arg.startsWith('--example=')) {
@@ -266,10 +272,10 @@ function mergeWithConfig(opts, config) {
   };
 }
 
-function loadEnvFiles(paths, required = false) {
+function loadEnvFiles(paths, required = false, jsonPaths = []) {
   const merged = Object.create(null);
 
-  if (paths.length === 0) {
+  if (paths.length === 0 && jsonPaths.length === 0) {
     const defaultPath = resolve('.env');
     if (existsSync(defaultPath)) {
       Object.assign(merged, loadEnvFile(defaultPath).values);
@@ -285,6 +291,14 @@ function loadEnvFiles(paths, required = false) {
       throw new Error(`Env file not found: ${p}`);
     }
     Object.assign(merged, loadEnvFile(full).values);
+  }
+
+  for (const p of jsonPaths) {
+    const full = resolve(p);
+    if (!existsSync(full)) {
+      throw new Error(`Env JSON file not found: ${p}`);
+    }
+    Object.assign(merged, loadEnvJsonFile(full).values);
   }
 
   return merged;
@@ -487,7 +501,7 @@ async function main() {
     if (commandArgs.length === 0) {
       throw new Error('Missing command to run. Usage: envshroud run [options] -- <command> [args...]');
     }
-    const merged = loadEnvFiles(opts.envFiles, false);
+    const merged = loadEnvFiles(opts.envFiles, false, opts.envJsonFiles);
     const result = await runWithRedaction(commandArgs[0], commandArgs.slice(1), {
       envFilesValues: merged,
       allowKeys: opts.allow.length > 0 ? opts.allow : null,
@@ -506,7 +520,7 @@ async function main() {
   }
 
   if (command === 'redact') {
-    const merged = loadEnvFiles(opts.envFiles, false);
+    const merged = loadEnvFiles(opts.envFiles, false, opts.envJsonFiles);
     const source = opts.inheritMask ? { ...process.env, ...merged } : merged;
     const redactor = createRedactor(source, {
       mode: opts.mode,
